@@ -7,13 +7,17 @@ import { blogPosts, categoryColors } from "@/data/blogPosts";
 import { useRandomColor } from "@/hooks/use-random-color";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 
+/** Tall images (phone screenshots, long diagrams) are shown narrower, so one doesn't fill several screens. */
+const tallWidth = (ratio: number) => (ratio >= 1.95 ? "max-w-[320px] mx-auto" : ratio >= 1.3 ? "max-w-[560px] mx-auto" : "");
+
 const HoverImage = ({ src, alt, className = "mb-10" }: { src: string; alt: string; className?: string }) => {
   const color = useRandomColor();
   const [hovered, setHovered] = useState(false);
+  const [ratio, setRatio] = useState(0);
 
   return (
     <div
-      className={`border border-foreground overflow-hidden transition-all duration-300 ${className}`}
+      className={`border border-foreground overflow-hidden transition-all duration-300 ${tallWidth(ratio)} ${className}`}
       style={{
         boxShadow: hovered ? `4px 4px 0px ${color.accent}` : 'var(--brutal-shadow)',
         borderColor: hovered ? color.accent : undefined,
@@ -23,7 +27,12 @@ const HoverImage = ({ src, alt, className = "mb-10" }: { src: string; alt: strin
       onMouseLeave={() => setHovered(false)}
       onBlur={() => setHovered(false)}
     >
-      <img src={src} alt={alt} className="w-full h-auto" />
+      <img
+        src={src}
+        alt={alt}
+        className="w-full h-auto"
+        onLoad={(e) => setRatio(e.currentTarget.naturalHeight / e.currentTarget.naturalWidth)}
+      />
     </div>
   );
 };
@@ -194,7 +203,7 @@ const BlogPost = () => {
                   }
 
                   const formatText = (text: string) => {
-                    return text.replace(/\*\*(.*?)\*\*/g, '<strong class="text-foreground font-bold">$1</strong>').replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) =>
+                    return text.replace(/\*\*(.*?)\*\*/g, '<strong class="text-foreground font-bold">$1</strong>').replace(/(^|[^\w*])\*(?![\s*])([^*\n]+?)(?<![\s*])\*(?![\w*])/g, '$1<em>$2</em>').replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) =>
                       // Links to other pages on this site open in the same tab
                       href.startsWith('/')
                         ? `<a href="${href}" class="text-primary hover:underline font-bold">${label}</a>`
@@ -220,6 +229,10 @@ const BlogPost = () => {
                         ))}
                       </ol>
                     );
+                  }
+                  // A paragraph that is all italics, right after an image, is that image's caption.
+                  if (/^\*[^*][\s\S]*[^*]\*$/.test(paragraph.trim()) && paragraphs[index - 1]?.startsWith('![')) {
+                    return <p key={index} className="text-muted-foreground text-xs leading-relaxed text-center max-w-[560px] mx-auto -mt-3 mb-8" dangerouslySetInnerHTML={{ __html: formatText(paragraph.trim()) }} />;
                   }
                   return <p key={index} className="text-muted-foreground text-sm leading-relaxed my-4" dangerouslySetInnerHTML={{ __html: formatText(paragraph) }} />;
                 });
