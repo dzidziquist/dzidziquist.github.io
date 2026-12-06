@@ -8,7 +8,9 @@ import { useRandomColor } from "@/hooks/use-random-color";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 
 const experience = [{
-  id: 1, role: "Business Intelligence Engineer", company: "Amazon Prime Video", location: "Seattle, WA", period: "Feb 2025 – Present", type: "work"
+  id: 1, role: "Business Intelligence Engineer", company: "Amazon Specialized Selection", location: "Seattle, WA", period: "Oct 2026 – Present", type: "work"
+}, {
+  id: 5, role: "Business Intelligence Engineer", company: "Amazon Prime Video", location: "Seattle, WA", period: "Feb 2025 – Oct 2026", type: "work"
 }, {
   id: 2, role: "SQL Instructional Assistant", company: "University of Southern California", location: "Los Angeles, CA", period: "Sep 2024 – Dec 2024", type: "work"
 }, {
@@ -24,6 +26,7 @@ const education = [{
 }];
 
 const certifications = [
+  { name: "AI Fluency", issuer: "Anthropic" },
   { name: "GIS Fundamentals (QGIS Training)", issuer: "QGIS" },
   { name: "Google Data Analytics", issuer: "Google" },
   { name: "Tableau Consumer, Author, Designer", issuer: "Tableau" },

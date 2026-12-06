@@ -213,7 +213,7 @@ const About = () => {
                 <div>
                   <div className="space-y-3 2xl:space-y-4 text-muted-foreground leading-relaxed text-sm xl:text-base 2xl:text-lg min-[2000px]:text-xl mb-5 2xl:mb-7">
                     <p>
-                      I am <strong className="text-foreground">Maureen Dzifa Quist (Dzidzi)</strong>, a Business Intelligence Engineer at Amazon Prime Video, where I build large-scale data pipelines and dashboards.
+                      I am <strong className="text-foreground">Maureen Dzifa Quist (Dzidzi)</strong>, a Business Intelligence Engineer at Amazon Specialized Selection. Before that, I spent almost two years at Amazon Prime Video building large-scale data pipelines and dashboards.
                       More recently, I've been using AI to build AI-powered tools, including a RAG knowledge assistant on AWS Bedrock with agent orchestration. 
                       I am on this AWESOME journey of being better and falling in love with working and playing with data and now, with agents.
                     </p>

@@ -307,6 +307,7 @@
   .brutal-tag.topic-sql { background: hsl(168 45% 62%) !important; }
   .brutal-tag.topic-design { background: hsl(320 75% 84%) !important; }
   .brutal-tag.topic-insights { background: hsl(25 90% 76%) !important; }
+  .brutal-tag.topic-ai { background: hsl(140 55% 70%) !important; }
   .brutal-tag { transition: background-color .2s ease, color .2s ease, transform .15s ease, box-shadow .15s ease; }
   .brutal-tag:hover, .brutal-tag.is-hot { background: hsl(var(--primary)) !important; color: hsl(var(--primary-foreground)) !important; border-color: hsl(var(--foreground)) !important; transform: translate(-2px, -3px) rotate(-3deg) scale(1.06) !important; box-shadow: 4px 5px 0 hsl(var(--foreground)) !important; }
 }

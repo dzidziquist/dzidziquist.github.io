@@ -7,13 +7,17 @@ import { blogPosts, categoryColors } from "@/data/blogPosts";
 import { useRandomColor } from "@/hooks/use-random-color";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 
+/** Tall images (phone screenshots, long diagrams) are shown narrower, so one doesn't fill several screens. */
+const tallWidth = (ratio: number) => (ratio >= 1.95 ? "max-w-[320px]" : ratio >= 1.3 ? "max-w-[560px]" : "");
+
 const HoverImage = ({ src, alt, className = "mb-10" }: { src: string; alt: string; className?: string }) => {
   const color = useRandomColor();
   const [hovered, setHovered] = useState(false);
+  const [ratio, setRatio] = useState(0);
 
   return (
     <div
-      className={`border border-foreground overflow-hidden transition-all duration-300 ${className}`}
+      className={`border border-foreground overflow-hidden transition-all duration-300 ${tallWidth(ratio)} ${className}`}
       style={{
         boxShadow: hovered ? `4px 4px 0px ${color.accent}` : 'var(--brutal-shadow)',
         borderColor: hovered ? color.accent : undefined,
@@ -23,7 +27,12 @@ const HoverImage = ({ src, alt, className = "mb-10" }: { src: string; alt: strin
       onMouseLeave={() => setHovered(false)}
       onBlur={() => setHovered(false)}
     >
-      <img src={src} alt={alt} className="w-full h-auto" />
+      <img
+        src={src}
+        alt={alt}
+        className="w-full h-auto"
+        onLoad={(e) => setRatio(e.currentTarget.naturalHeight / e.currentTarget.naturalWidth)}
+      />
     </div>
   );
 };
@@ -153,7 +162,49 @@ const BlogPost = () => {
                 });
 
                 const paragraphs = contentWithPlaceholders.split('\n\n');
+
+                // Images (each with the caption under it, if any) that follow one another are shown side by side.
+                const isImage = (i: number) => paragraphs[i]?.startsWith('![') && !(post.image && paragraphs[i].includes(`](${post.image})`));
+                const isCaption = (i: number) => /^\*[^*][\s\S]*[^*]\*$/.test(paragraphs[i]?.trim() ?? '') && paragraphs[i - 1]?.startsWith('![');
+                const rows = new Map<number, { image: number; caption?: number }[]>();
+                const inRow = new Set<number>();
+                for (let i = 0; i < paragraphs.length; ) {
+                  const figures: { image: number; caption?: number }[] = [];
+                  let j = i;
+                  while (isImage(j)) {
+                    const caption = isCaption(j + 1) ? j + 1 : undefined;
+                    figures.push({ image: j, caption });
+                    j = (caption ?? j) + 1;
+                  }
+                  if (figures.length > 1) {
+                    rows.set(i, figures);
+                    for (let k = i; k < j; k++) inRow.add(k);
+                  }
+                  i = Math.max(j, i + 1);
+                }
+
                 return paragraphs.map((paragraph, index) => {
+                  const row = rows.get(index);
+                  if (row) {
+                    return (
+                      <div key={index} className="my-8 grid grid-cols-2 gap-3 sm:gap-6 items-start">
+                        {row.map(({ image, caption }) => {
+                          const [, alt, src] = paragraphs[image].match(/!\[(.*?)\]\((.*?)\)/) ?? [];
+                          return (
+                            <figure key={image} className="m-0">
+                              <HoverImage src={src} alt={alt} className="" />
+                              {caption !== undefined && (
+                                <figcaption className="mt-3 text-muted-foreground text-xs leading-relaxed text-center italic">
+                                  {paragraphs[caption].trim().slice(1, -1)}
+                                </figcaption>
+                              )}
+                            </figure>
+                          );
+                        })}
+                      </div>
+                    );
+                  }
+                  if (inRow.has(index)) return null;
                   const codeBlockMatch = paragraph.match(/___CODE_BLOCK_(\d+)___/);
                   if (codeBlockMatch) {
                     const codeBlockIndex = parseInt(codeBlockMatch[1]);
@@ -194,7 +245,7 @@ const BlogPost = () => {
                   }
 
                   const formatText = (text: string) => {
-                    return text.replace(/\*\*(.*?)\*\*/g, '<strong class="text-foreground font-bold">$1</strong>').replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) =>
+                    return text.replace(/\*\*(.*?)\*\*/g, '<strong class="text-foreground font-bold">$1</strong>').replace(/(^|[^\w*])\*(?![\s*])([^*\n]+?)(?<![\s*])\*(?![\w*])/g, '$1<em>$2</em>').replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) =>
                       // Links to other pages on this site open in the same tab
                       href.startsWith('/')
                         ? `<a href="${href}" class="text-primary hover:underline font-bold">${label}</a>`
@@ -220,6 +271,10 @@ const BlogPost = () => {
                         ))}
                       </ol>
                     );
+                  }
+                  // A paragraph that is all italics, right after an image, is that image's caption.
+                  if (/^\*[^*][\s\S]*[^*]\*$/.test(paragraph.trim()) && paragraphs[index - 1]?.startsWith('![')) {
+                    return <p key={index} className="text-muted-foreground text-xs leading-relaxed max-w-[560px] -mt-3 mb-8" dangerouslySetInnerHTML={{ __html: formatText(paragraph.trim()) }} />;
                   }
                   return <p key={index} className="text-muted-foreground text-sm leading-relaxed my-4" dangerouslySetInnerHTML={{ __html: formatText(paragraph) }} />;
                 });

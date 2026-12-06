@@ -96,7 +96,7 @@ const EVIDENCE_CHAPTERS: EvidenceChapter[] = [
     title: "Where I started",
     subtitle: "BIE: my foundation",
     body: "Data, business, operations, problem-solving, and understanding how organizations work.",
-    note: "Fintech start-ups in Accra, the World Food Programme in Kabul, and now Prime Video, where I build large-scale data pipelines and dashboards.",
+    note: "Fintech start-ups in Accra, the World Food Programme in Kabul, Prime Video, and now Amazon Specialized Selection.",
     takeaway: "The foundation: learning to understand problems before trying to solve them.",
     evidence: "dashboard",
     link: { label: "My experience", to: "/resume" },
@@ -327,10 +327,10 @@ const EvidenceBody = ({ kind }: { kind: EvidenceChapter["evidence"] }) => {
         </motion.div>
         <ul className="mt-4 grid grid-cols-2 gap-2 text-xs">
           {[
-            ["2025 – now", "BI Engineer, Prime Video"],
+            ["2026 – now", "BI Engineer, Amazon Specialized Selection"],
+            ["2025 – 2026", "BI Engineer, Prime Video"],
             ["2021 – 2023", "Data, World Food Programme, Kabul"],
-            ["2022 & 2023", "Tableau Public Ambassador"],
-            ["2021", "Tableau Public Featured Author"],
+            ["2021 – 2023", "Tableau Public Ambassador and Featured Author"],
           ].map(([when, what]) => (
             <motion.li variants={ITEM} key={what} className="rounded-xl border border-foreground/30 px-3 py-2">
               <span className="block font-mono text-[10px] text-primary">{when}</span>

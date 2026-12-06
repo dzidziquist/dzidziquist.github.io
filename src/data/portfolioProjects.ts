@@ -887,7 +887,7 @@ The rest of the app:
 Built in Expo and React Native on Supabase, with Row Level Security so a user can only ever read and write their own rows. TMDB supplies the film and TV metadata. reelfeel.me is the marketing site — deliberately no app functionality on the web; the product is the phone.
 
 Built through EAS Build and distributed on internal TestFlight.`,
-    category: ["Product", "Consumer Research"],
+    category: ["Product", "AI Building", "Consumer Research"],
     image: reelfeelImg,
     externalLink: "https://reelfeel.me",
     ctaLabel: "Visit reelfeel.me",
@@ -918,7 +918,7 @@ The privacy model is the architecture. No servers, no accounts, no sync — reco
 The interface is dark by default — sage green on near-black, with handwritten type — so that checking labs at 7am reads like a notebook rather than a chart.
 
 In testing now, and still being refined.`,
-    category: "Product",
+    category: ["Product", "AI Building"],
     image: thyveImg,
     externalLink: "#",
     icon: Activity,
@@ -938,7 +938,7 @@ export const allProjects: Project[] = [...unsortedProjects].sort(byYearDesc);
 /** Projects that render in listings. Anything marked `hidden` is filtered out. */
 export const projects: Project[] = allProjects.filter((p) => !p.hidden);
 
-export const categories = ["All", "Tableau", "Python", "Data Viz 4 Fun", "Consumer Research", "Product"];
+export const categories = ["All", "Tableau", "Python", "Data Viz 4 Fun", "Consumer Research", "Product", "AI Building"];
 
 export const categoryIcons: Record<string, typeof BarChart2> = {
   Tableau: BarChart2,
