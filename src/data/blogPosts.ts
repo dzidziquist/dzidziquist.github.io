@@ -1374,7 +1374,7 @@ It's free and open to anyone, but I built it for me. Having your own reference b
 
 *Today in PlantFam: the plant round, plus this week's tips for my windowsill.*
 
-My windowsill is a small jungle 🌱: houseplants, cherry tomatoes, peppers and spring onions. Keeping them alive is half science and half guessing. Most plant apps I tried nagged me on a watering calendar, and overwatering is exactly how most houseplants die.
+My windowsill is a small jungle 🌱: houseplants, cherry tomatoes, peppers and spring onions. Keeping them alive is half science and half guessing. Most plant apps I tried nagged me on a watering calendar (and overwatering is exactly how most houseplants die), or wanted a subscription or in-app purchases.
 
 So I built my own. It's called **PlantFam**, an iPhone app where plants have moods, care is a quick soil check instead of a schedule, and every cutting keeps its family tree. It started life as a little project called Sprout (still the name of its repo), and it's now in TestFlight.
 
