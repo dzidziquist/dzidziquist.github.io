@@ -1430,7 +1430,7 @@ The first thing I had to get right was who does what.
 
 The product brief in my repo says it plainly: Claude owns product, design and build, and I'm the decision-maker on taste, brand and launch.
 
-Architecture is where this split mattered most. I didn't know these frameworks going in. I learnt them as I went. Whenever a choice came up, I asked AI to explain the options with their pros and cons, and then I made the call. One example: to get new plant knowledge onto phones, we compared signed downloadable "knowledge packs" with over-the-air updates. Over-the-air updates did the same job with less to maintain, so I parked the packs.
+Architecture is where this split mattered most. I didn't know these frameworks going in. I learnt them as I went. Whenever a choice came up, I asked AI to explain the options with their pros and cons, and then I made the call. To catch drift, I also asked it to validate what it had told me and to show me its sources. One example: to get new plant knowledge onto phones, we compared signed downloadable "knowledge packs" with over-the-air updates. Over-the-air updates did the same job with less to maintain, so I parked the packs.
 
 ## 2. Description: writing the job down
 
