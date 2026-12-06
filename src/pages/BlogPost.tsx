@@ -8,7 +8,7 @@ import { useRandomColor } from "@/hooks/use-random-color";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 
 /** Tall images (phone screenshots, long diagrams) are shown narrower, so one doesn't fill several screens. */
-const tallWidth = (ratio: number) => (ratio >= 1.95 ? "max-w-[320px] mx-auto" : ratio >= 1.3 ? "max-w-[560px] mx-auto" : "");
+const tallWidth = (ratio: number) => (ratio >= 1.95 ? "max-w-[320px]" : ratio >= 1.3 ? "max-w-[560px]" : "");
 
 const HoverImage = ({ src, alt, className = "mb-10" }: { src: string; alt: string; className?: string }) => {
   const color = useRandomColor();
@@ -274,7 +274,7 @@ const BlogPost = () => {
                   }
                   // A paragraph that is all italics, right after an image, is that image's caption.
                   if (/^\*[^*][\s\S]*[^*]\*$/.test(paragraph.trim()) && paragraphs[index - 1]?.startsWith('![')) {
-                    return <p key={index} className="text-muted-foreground text-xs leading-relaxed text-center max-w-[560px] mx-auto -mt-3 mb-8" dangerouslySetInnerHTML={{ __html: formatText(paragraph.trim()) }} />;
+                    return <p key={index} className="text-muted-foreground text-xs leading-relaxed max-w-[560px] -mt-3 mb-8" dangerouslySetInnerHTML={{ __html: formatText(paragraph.trim()) }} />;
                   }
                   return <p key={index} className="text-muted-foreground text-sm leading-relaxed my-4" dangerouslySetInnerHTML={{ __html: formatText(paragraph) }} />;
                 });
