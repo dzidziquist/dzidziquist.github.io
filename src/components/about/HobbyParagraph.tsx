@@ -21,7 +21,7 @@ const SEGMENTS: Segment[] = [
   { img: roadtrip, text: "road trips" },
   ". I've recently gotten into ",
   { img: vinyl, text: "collecting vinyl records" },
-  ", too. I'm a ",
+  " and 3D printing, too. I'm a ",
   { img: plants, text: "plant mom" },
   " who also loves ",
   { img: sunflowers, text: "sunflowers" },
