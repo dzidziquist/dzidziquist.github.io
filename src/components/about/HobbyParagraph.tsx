@@ -4,6 +4,7 @@ import gaming from "@/assets/hobbies/gaming.webp";
 import music from "@/assets/hobbies/music.webp";
 import roadtrip from "@/assets/hobbies/roadtrip.webp";
 import vinyl from "@/assets/hobbies/vinyl.webp";
+import printing from "@/assets/hobbies/printing.webp";
 import plants from "@/assets/hobbies/plants.webp";
 import lego from "@/assets/hobbies/lego.webp";
 import tiramisu from "@/assets/hobbies/tiramisu.webp";
@@ -21,7 +22,9 @@ const SEGMENTS: Segment[] = [
   { img: roadtrip, text: "road trips" },
   ". I've recently gotten into ",
   { img: vinyl, text: "collecting vinyl records" },
-  ", too. I'm a ",
+  " and ",
+  { img: printing, text: "3D printing" },
+  " too. I'm a ",
   { img: plants, text: "plant mom" },
   " who also loves ",
   { img: sunflowers, text: "sunflowers" },
