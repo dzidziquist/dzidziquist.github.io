@@ -162,7 +162,49 @@ const BlogPost = () => {
                 });
 
                 const paragraphs = contentWithPlaceholders.split('\n\n');
+
+                // Images (each with the caption under it, if any) that follow one another are shown side by side.
+                const isImage = (i: number) => paragraphs[i]?.startsWith('![') && !(post.image && paragraphs[i].includes(`](${post.image})`));
+                const isCaption = (i: number) => /^\*[^*][\s\S]*[^*]\*$/.test(paragraphs[i]?.trim() ?? '') && paragraphs[i - 1]?.startsWith('![');
+                const rows = new Map<number, { image: number; caption?: number }[]>();
+                const inRow = new Set<number>();
+                for (let i = 0; i < paragraphs.length; ) {
+                  const figures: { image: number; caption?: number }[] = [];
+                  let j = i;
+                  while (isImage(j)) {
+                    const caption = isCaption(j + 1) ? j + 1 : undefined;
+                    figures.push({ image: j, caption });
+                    j = (caption ?? j) + 1;
+                  }
+                  if (figures.length > 1) {
+                    rows.set(i, figures);
+                    for (let k = i; k < j; k++) inRow.add(k);
+                  }
+                  i = Math.max(j, i + 1);
+                }
+
                 return paragraphs.map((paragraph, index) => {
+                  const row = rows.get(index);
+                  if (row) {
+                    return (
+                      <div key={index} className="my-8 grid grid-cols-2 gap-3 sm:gap-6 items-start">
+                        {row.map(({ image, caption }) => {
+                          const [, alt, src] = paragraphs[image].match(/!\[(.*?)\]\((.*?)\)/) ?? [];
+                          return (
+                            <figure key={image} className="m-0">
+                              <HoverImage src={src} alt={alt} className="" />
+                              {caption !== undefined && (
+                                <figcaption className="mt-3 text-muted-foreground text-xs leading-relaxed text-center italic">
+                                  {paragraphs[caption].trim().slice(1, -1)}
+                                </figcaption>
+                              )}
+                            </figure>
+                          );
+                        })}
+                      </div>
+                    );
+                  }
+                  if (inRow.has(index)) return null;
                   const codeBlockMatch = paragraph.match(/___CODE_BLOCK_(\d+)___/);
                   if (codeBlockMatch) {
                     const codeBlockIndex = parseInt(codeBlockMatch[1]);
