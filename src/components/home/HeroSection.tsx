@@ -293,9 +293,8 @@ export const HeroSection = () => {
               Thank you for taking the time to be here 😊
               <br />
               <br />
-              I'm a data professional who loves turning data into insights that matter. Lately, I've been
-              building AI-powered tools, from analytics pipelines to LLM agents, that help teams decide
-              faster. I love it!
+              I love turning data into insights that matter, and lately, into AI tools and products that
+              help teams move faster.
             </motion.p>
 
             {/* CTA Buttons */}
