@@ -10,14 +10,13 @@ import { useDocumentTitle } from "@/hooks/use-document-title";
 /** Tall images (phone screenshots, long diagrams) are shown narrower, so one doesn't fill several screens. */
 const tallWidth = (ratio: number) => (ratio >= 1.95 ? "max-w-[320px]" : ratio >= 1.3 ? "max-w-[560px]" : "");
 
-const HoverImage = ({ src, alt, className = "mb-10" }: { src: string; alt: string; className?: string }) => {
+const HoverImage = ({ src, alt, className = "mb-10", onRatio }: { src: string; alt: string; className?: string; onRatio?: (ratio: number) => void }) => {
   const color = useRandomColor();
   const [hovered, setHovered] = useState(false);
-  const [ratio, setRatio] = useState(0);
 
   return (
     <div
-      className={`border border-foreground overflow-hidden transition-all duration-300 ${tallWidth(ratio)} ${className}`}
+      className={`border border-foreground overflow-hidden transition-all duration-300 ${className}`}
       style={{
         boxShadow: hovered ? `4px 4px 0px ${color.accent}` : 'var(--brutal-shadow)',
         borderColor: hovered ? color.accent : undefined,
@@ -31,9 +30,24 @@ const HoverImage = ({ src, alt, className = "mb-10" }: { src: string; alt: strin
         src={src}
         alt={alt}
         className="w-full h-auto"
-        onLoad={(e) => setRatio(e.currentTarget.naturalHeight / e.currentTarget.naturalWidth)}
+        onLoad={(e) => onRatio?.(e.currentTarget.naturalHeight / e.currentTarget.naturalWidth)}
       />
     </div>
+  );
+};
+
+/**
+ * An image in a post, with the caption under it. Tall images are shown narrower; a phone screenshot on its own
+ * sits to the left with the text wrapping beside it on wider screens.
+ */
+const Figure = ({ src, alt, caption, single }: { src: string; alt: string; caption?: string; single: boolean }) => {
+  const [ratio, setRatio] = useState(0);
+  const wrap = single && ratio >= 1.95;
+  return (
+    <figure className={`m-0 ${tallWidth(ratio)} ${single ? "my-6" : ""} ${wrap ? "md:float-left md:clear-left md:mr-8 md:mb-4 md:mt-2 md:w-[300px]" : ""}`}>
+      <HoverImage src={src} alt={alt} className="" onRatio={setRatio} />
+      {caption && <figcaption className="mt-3 text-muted-foreground text-xs leading-relaxed italic">{caption}</figcaption>}
+    </figure>
   );
 };
 
@@ -119,7 +133,8 @@ const BlogPost = () => {
   return (
     <Layout>
       <article className="py-12">
-        <div className="container mx-auto px-6 max-w-3xl">
+        {/* A reading width, even on big screens where pages otherwise widen (see .container in index.css). */}
+        <div className="container mx-auto px-6 !max-w-3xl 2xl:!max-w-[52rem]">
           <AnimatedSection>
             {/* Back Link */}
             <Link to="/blog" className="inline-flex items-center gap-2 mono-label text-muted-foreground hover:text-primary transition-colors mb-8">
@@ -150,7 +165,7 @@ const BlogPost = () => {
             </header>
 
             {/* Featured Image */}
-            {post.image && <HoverImage src={post.image} alt={post.title} />}
+            {post.image && !post.content.startsWith(`![`) && <HoverImage src={post.image} alt={post.title} />}
 
             {/* Content */}
             <div className="max-w-none" style={{ textTransform: 'none' }}>
@@ -164,7 +179,7 @@ const BlogPost = () => {
                 const paragraphs = contentWithPlaceholders.split('\n\n');
 
                 // Images (each with the caption under it, if any) that follow one another are shown side by side.
-                const isImage = (i: number) => paragraphs[i]?.startsWith('![') && !(post.image && paragraphs[i].includes(`](${post.image})`));
+                const isImage = (i: number) => paragraphs[i]?.startsWith('![') ?? false;
                 const isCaption = (i: number) => /^\*[^*][\s\S]*[^*]\*$/.test(paragraphs[i]?.trim() ?? '') && paragraphs[i - 1]?.startsWith('![');
                 const rows = new Map<number, { image: number; caption?: number }[]>();
                 const inRow = new Set<number>();
@@ -176,7 +191,7 @@ const BlogPost = () => {
                     figures.push({ image: j, caption });
                     j = (caption ?? j) + 1;
                   }
-                  if (figures.length > 1) {
+                  if (figures.length > 0) {
                     rows.set(i, figures);
                     for (let k = i; k < j; k++) inRow.add(k);
                   }
@@ -186,22 +201,14 @@ const BlogPost = () => {
                 return paragraphs.map((paragraph, index) => {
                   const row = rows.get(index);
                   if (row) {
-                    return (
-                      <div key={index} className="my-8 grid grid-cols-2 gap-3 sm:gap-6 items-start">
-                        {row.map(({ image, caption }) => {
-                          const [, alt, src] = paragraphs[image].match(/!\[(.*?)\]\((.*?)\)/) ?? [];
-                          return (
-                            <figure key={image} className="m-0">
-                              <HoverImage src={src} alt={alt} className="" />
-                              {caption !== undefined && (
-                                <figcaption className="mt-3 text-muted-foreground text-xs leading-relaxed text-center italic">
-                                  {paragraphs[caption].trim().slice(1, -1)}
-                                </figcaption>
-                              )}
-                            </figure>
-                          );
-                        })}
-                      </div>
+                    const figures = row.map(({ image, caption }) => {
+                      const [, alt = "", src = ""] = paragraphs[image].match(/!\[(.*?)\]\((.*?)\)/) ?? [];
+                      const text = caption !== undefined ? paragraphs[caption].trim().slice(1, -1) : undefined;
+                      return <Figure key={image} src={src} alt={alt} caption={text} single={row.length === 1} />;
+                    });
+                    // Images that follow one another sit side by side, below anything wrapped beside an earlier image.
+                    return row.length === 1 ? figures : (
+                      <div key={index} className="clear-both my-8 grid grid-cols-2 gap-3 sm:gap-6 items-start">{figures}</div>
                     );
                   }
                   if (inRow.has(index)) return null;
@@ -255,7 +262,7 @@ const BlogPost = () => {
                   if (paragraph.startsWith('- ')) {
                     const items = paragraph.split('\n').filter(line => line.startsWith('- '));
                     return (
-                      <ul key={index} className="pl-5 my-4 space-y-2">
+                      <ul key={index} className="flow-root pl-5 my-4 space-y-2">
                         {items.map((item, i) => (
                           <li key={i} className="text-muted-foreground text-sm leading-relaxed relative before:content-['→'] before:absolute before:-left-5 before:text-primary before:font-bold" dangerouslySetInnerHTML={{ __html: formatText(item.replace('- ', '')) }} />
                         ))}
@@ -265,7 +272,7 @@ const BlogPost = () => {
                   if (paragraph.match(/^\d+\./)) {
                     const items = paragraph.split('\n').filter(line => line.match(/^\d+\./));
                     return (
-                      <ol key={index} className="pl-6 my-4 space-y-2">
+                      <ol key={index} className="flow-root pl-6 my-4 space-y-2">
                         {items.map((item, i) => (
                           <li key={i} className="text-muted-foreground text-sm leading-relaxed list-decimal marker:text-primary marker:font-bold" dangerouslySetInnerHTML={{ __html: formatText(item.replace(/^\d+\.\s*/, '')) }} />
                         ))}
