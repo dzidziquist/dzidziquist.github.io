@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, HashRouter,  Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { MotionProvider } from "@/hooks/use-motion";
+import { PageAddress } from "@/components/layout/PageAddress";
 import Index from "./pages/Index";
 const About = lazy(() => import("./pages/About"));
 const Journey = lazy(() => import("./pages/Journey"));
@@ -31,6 +32,7 @@ const App = () => (
         {/* Clean addresses (/about). The build writes a real page for every route, so GitHub Pages can serve
             them directly; see staticRoutes() in vite.config.ts. */}
         <Router>
+          <PageAddress />
           {/* Each page downloads only when visited, so the homepage loads faster. */}
           <Suspense fallback={<div className="min-h-screen" />}>
           <Routes>
