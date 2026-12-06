@@ -36,15 +36,11 @@ const HoverImage = ({ src, alt, className = "mb-10", onRatio }: { src: string; a
   );
 };
 
-/**
- * An image in a post, with the caption under it. Tall images are shown narrower; a phone screenshot on its own
- * sits to the left with the text wrapping beside it on wider screens.
- */
+/** An image in a post, with the caption under it. Tall images are shown narrower. */
 const Figure = ({ src, alt, caption, single }: { src: string; alt: string; caption?: string; single: boolean }) => {
   const [ratio, setRatio] = useState(0);
-  const wrap = single && ratio >= 1.95;
   return (
-    <figure className={`m-0 ${tallWidth(ratio)} ${single ? "my-6" : ""} ${wrap ? "md:float-left md:clear-left md:mr-8 md:mb-4 md:mt-2 md:w-[300px]" : ""}`}>
+    <figure className={`m-0 ${tallWidth(ratio)} ${single ? "my-8" : ""}`}>
       <HoverImage src={src} alt={alt} className="" onRatio={setRatio} />
       {caption && <figcaption className="mt-3 text-muted-foreground text-xs leading-relaxed italic">{caption}</figcaption>}
     </figure>
@@ -206,9 +202,9 @@ const BlogPost = () => {
                       const text = caption !== undefined ? paragraphs[caption].trim().slice(1, -1) : undefined;
                       return <Figure key={image} src={src} alt={alt} caption={text} single={row.length === 1} />;
                     });
-                    // Images that follow one another sit side by side, below anything wrapped beside an earlier image.
+                    // Images that follow one another sit side by side.
                     return row.length === 1 ? figures : (
-                      <div key={index} className="clear-both my-8 grid grid-cols-2 gap-3 sm:gap-6 items-start">{figures}</div>
+                      <div key={index} className="my-8 grid grid-cols-2 gap-3 sm:gap-6 items-start">{figures}</div>
                     );
                   }
                   if (inRow.has(index)) return null;
@@ -262,7 +258,7 @@ const BlogPost = () => {
                   if (paragraph.startsWith('- ')) {
                     const items = paragraph.split('\n').filter(line => line.startsWith('- '));
                     return (
-                      <ul key={index} className="flow-root pl-5 my-4 space-y-2">
+                      <ul key={index} className="pl-5 my-4 space-y-2">
                         {items.map((item, i) => (
                           <li key={i} className="text-muted-foreground text-sm leading-relaxed relative before:content-['→'] before:absolute before:-left-5 before:text-primary before:font-bold" dangerouslySetInnerHTML={{ __html: formatText(item.replace('- ', '')) }} />
                         ))}
@@ -272,7 +268,7 @@ const BlogPost = () => {
                   if (paragraph.match(/^\d+\./)) {
                     const items = paragraph.split('\n').filter(line => line.match(/^\d+\./));
                     return (
-                      <ol key={index} className="flow-root pl-6 my-4 space-y-2">
+                      <ol key={index} className="pl-6 my-4 space-y-2">
                         {items.map((item, i) => (
                           <li key={i} className="text-muted-foreground text-sm leading-relaxed list-decimal marker:text-primary marker:font-bold" dangerouslySetInnerHTML={{ __html: formatText(item.replace(/^\d+\.\s*/, '')) }} />
                         ))}
