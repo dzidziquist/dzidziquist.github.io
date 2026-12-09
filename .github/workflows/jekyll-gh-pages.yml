@@ -7,30 +7,48 @@ on:
   workflow_dispatch: # Allows a manual "Run workflow" from the Actions tab
 
 permissions:
-  id-token: write # Required for authentication
-  contents: write # Required to push to the gh-pages branch
+  contents: read
   pages: write    # Required to create a GitHub Pages deployment
+  id-token: write # Required for authentication
 
+# One deployment at a time; a newer push waits rather than cancelling one mid-way.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+# Build and deploy are separate jobs (GitHub's standard Pages setup). With the
+# app demos in public/, the upload is ~100 MB, and deploying in the same job
+# right after uploading failed with "Found 0 artifact(s)".
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
-          node-version: 18 # Use Node.js 18 or higher
+          node-version: 20
 
-      - name: Vite Github Pages Deployer
-        uses: skywarth/vite-github-pages-deployer@v1.5.0
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v3
         with:
-          public_base_path: / # Set the base path to match your GitHub Pages repository name
-          build_path: ./dist # Specify the build output directory
-          install_phase_node_env: dev # Use the dev environment for dependency installation
-          build_phase_node_env: production # Use the production environment for building
-          package_manager: npm # Use npm as the package manager
-          artifact_name: github-pages # Name the deployment artifact
-          debug_mode: false # Turn off debug mode
-          working_path: ./ # Set the working directory
+          path: ./dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
