@@ -83,6 +83,8 @@ export interface Project {
   blogSlug?: string;
   /** Overrides the label on the project's call-to-action button. */
   ctaLabel?: string;
+  /** A live web demo with sample data, shown in a phone frame (see AppDemo). */
+  demo?: { src: string; poster: string; note: string };
   /**
    * Optional second call-to-action, rendered as an outline button beside the
    * primary one. Use for a TestFlight build sitting alongside a public listing.
@@ -891,6 +893,7 @@ Built through EAS Build and distributed on internal TestFlight.`,
     image: reelfeelImg,
     externalLink: "https://reelfeel.me",
     ctaLabel: "Visit reelfeel.me",
+    demo: { src: "/reelfeel-demo/", poster: "/blog/reelfeel-demo-poster.jpg", note: "Sample films and shows. Your own account, real TMDB search and the home screen widget only work in the iPhone app." },
     icon: Clapperboard,
     tools: ["React Native", "Expo Router", "Supabase", "PostgreSQL", "Row Level Security", "TMDB API", "EAS Build", "TestFlight"],
     year: "2026",
