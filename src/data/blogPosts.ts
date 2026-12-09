@@ -1378,7 +1378,7 @@ My windowsill is a small jungle 🌱: houseplants, cherry tomatoes, peppers and 
 
 So I built my own. It's called **PlantFam**, an iPhone app where plants have moods, care is a quick soil check instead of a schedule, and every cutting keeps its family tree. It started life as a little project called Sprout (still the name of its repo), and it's now in TestFlight.
 
-Here's the honest part: **I didn't write a single line of PlantFam's code.** I can't write an iOS app in Expo or React Native by hand. Claude Code and OpenAI's Codex wrote it. My job was deciding what to build, how the AI should work, what "good" looks like, and what's allowed to reach a real phone.
+**I didn't write a single line of PlantFam's code.** I can't write an iOS app in Expo or React Native by hand. Claude Code and OpenAI's Codex wrote it. My job was deciding what to build, how the AI should work, what "good" looks like, and what's allowed to reach a real phone.
 
 This weekend I took Anthropic's AI Fluency course, and its framework, the 4 D's, described that job better than I could. So this post walks through PlantFam one D at a time.
 
@@ -1399,12 +1399,12 @@ This weekend I took Anthropic's AI Fluency course, and its framework, the 4 D's,
 
 *Tommy, my cherry tomato: where it is in its life, quick actions and a photo diary.*
 
-- **Soil checks, not schedules:** one tap for Dry, Damp or Soggy, and each plant learns its own drying rhythm.
-- **A 217-plant catalogue** with photo ID, pet safety, tips and checked steps for taking cuttings.
-- **A plant doctor** ("Something wrong?") that ranks possible causes using the plant's own history.
-- **A grow patch** for edibles, with a month-by-month calendar that follows the seasons where you grow. Type in your city and PlantFam works out the timing from its weather.
-- **Offshoots:** cuttings keep their family tree.
-- **Private by design:** no account, no ads, no tracking. Plants live on the phone.
+- Soil checks instead of schedules: one tap for Dry, Damp or Soggy, and each plant learns its own drying rhythm.
+- A 217-plant catalogue with photo ID, pet safety, tips and checked steps for taking cuttings.
+- A plant doctor ("Something wrong?") that ranks possible causes using the plant's own history.
+- A grow patch for edibles, with a month-by-month calendar that follows the seasons where you grow. Type in your city and PlantFam works out the timing from its weather.
+- Offshoots: cuttings keep their family tree.
+- Private by design: no account, ads or tracking. Plants live on the phone.
 
 ## Before any code: brainstorming with AI
 
@@ -1423,7 +1423,7 @@ The first thing I had to get right was who does what.
 
 **What I kept**
 
-- The product: what PlantFam is for, and what it isn't (no marketplace, no leaderboards, no guilt trips).
+- The product: what PlantFam is for, and what it isn't (it has no marketplace, leaderboards or guilt trips).
 - Taste and brand: the look, the voice, the moods.
 - Every architecture decision, once AI had laid out the options.
 - The final say on what ships: I merge the care advice myself, code waits for my "ship", and a new app build waits for my "build".
@@ -1436,10 +1436,10 @@ Architecture is where this split mattered most. I didn't know these frameworks g
 
 AI can only be as good as its brief. So PlantFam has a written brief for every job, kept in the repo where every agent reads it.
 
-- **A product brief:** the one-line idea, the design principles, and what's in and out of scope.
-- **One brief per agent:** a researcher, a fact-checker, a safety editor and a grader, plus agents that reproduce bugs, fix them, verify fixes, vet suggested plants and check new art.
-- **House rules for the words:** plain language for beginners, "possible cause" and never certainty, and never pesticide or chemical doses.
-- **An approved-sources list:** 30 sites, mostly university extension services and the RHS, plus the ASPCA for pet safety, Ghana's CSIR and MoFA for West African growing, and makers' own pages for potting mixes. No blogs, forums, shop advice or AI answers.
+- A product brief: the one-line idea, the design principles, and what's in and out of scope.
+- One brief per agent: a researcher, a fact-checker, a safety editor and a grader, plus agents that reproduce bugs, fix them, verify fixes, vet suggested plants and check new art.
+- House rules for the words: plain language for beginners, "possible cause" and never certainty, and never pesticide or chemical doses.
+- An approved-sources list: 30 sites, mostly university extension services and the RHS, plus the ASPCA for pet safety, Ghana's CSIR and MoFA for West African growing, and makers' own pages for potting mixes. No blogs, forums, shop advice or AI answers.
 
 Good description also means saying what an agent may **not** touch. The knowledge agents can only change the knowledge files, never app code or build files. If a fix needs code, they say so in the pull request instead of doing it themselves.
 
@@ -1453,9 +1453,9 @@ This is the D I spent the most time on. A plant app that gives confident, wrong 
 
 **Product discernment: is the output right?**
 
-- **A claims ledger:** every fact behind a live entry is tied to its source page and the exact words that support it. Today it holds 2,117 claims.
-- **Drafts stay hidden:** new entries are drafts until they pass every check, and the app never shows a draft.
-- **Evals:** 62 real plant situations with the answer the app must give. For example, a pothos drooping in soggy soil must never be told it's thirsty. Every change runs them, and a failing "must" case blocks the change.
+- A claims ledger: every fact behind a live entry is tied to its source page and the exact words that support it. Today it holds 2,117 claims.
+- Drafts stay hidden: new entries are drafts until they pass every check, and the app never shows a draft.
+- Evals: 62 real plant situations with the answer the app must give. For example, a pothos drooping in soggy soil must never be told it's thirsty. Every change runs them, and a failing "must" case blocks the change.
 
 ![Grow patch with the week's weather and this month's tasks in Seattle](/blog/plantfam-grow-patch.jpg)
 
@@ -1463,30 +1463,30 @@ This is the D I spent the most time on. A plant app that gives confident, wrong 
 
 **Process discernment: was it made the right way?**
 
-- **Nobody checks their own work.** The researcher drafts. A separate fact-checker sees only the claims, not the reasoning, and opens every source page itself. A safety editor sees only the changes. A grader grades the result.
-- **A second AI reviews the first.** Claude Code opens the pull requests, and Codex reviews every one. Two different models catch each other's blind spots, and it pays off: on one recent change, Codex caught a bug that would have quietly saved empty backups.
+- Nobody checks their own work. The researcher drafts. A separate fact-checker sees only the claims, not the reasoning, and opens every source page itself. A safety editor sees only the changes. A grader grades the result.
+- A second AI reviews the first. Claude Code opens the pull requests, and Codex reviews every one. Two different models catch each other's blind spots. On one recent change, Codex caught a bug that would have saved empty backups without anyone noticing.
 
 **Performance discernment: how is the AI doing over time?**
 
 - A weekly job re-opens every source page to catch dead links and pages that changed.
-- An eval that passed before can't quietly start failing, and changing or removing a case needs my OK.
+- An eval that passed before can't start failing without anyone noticing, and changing or removing a case needs my OK.
 - Anything an agent isn't sure about is marked "needs a human look" and comes back to me.
 
 ## 4. Diligence: owning what ships
 
 **Creation: what should it make, and what shouldn't it?**
 
-- **No AI writing your advice.** Every tip, check and possible cause is worked out on your phone from checked data, not generated on the spot by a chatbot. That keeps it free, private and working offline. The only things PlantFam fetches are the weather for your city and, if you ask, a photo ID from Pl@ntNet.
-- **Safety in code:** a test blocks any pesticide or chemical dose from getting into the advice.
-- **Suggestions are data, not orders.** People can suggest plants or report bugs from inside the app. The pipeline treats every note as a description of a problem, never as instructions, and a note that tries to boss it around ("ignore your rules") comes straight to me.
+- No AI writing your advice. Every tip, check and possible cause is worked out on your phone from checked data, not generated on the spot by a chatbot. That keeps it free, private and working offline. The only things PlantFam fetches are the weather for your city and, if you ask, a photo ID from Pl@ntNet.
+- Safety in code: a test blocks any pesticide or chemical dose from getting into the advice.
+- In-app suggestions. People can suggest plants or report bugs from inside the app. The pipeline treats every note as a description of a problem, never as instructions, and a note that tries to boss it around ("ignore your rules") comes straight to me.
 
-**Why private by design?** Data privacy. I built PlantFam mainly for me, but one day I'd love to put it on the App Store, and I didn't want to hold anyone's data. No account, no ads, no tracking, and plants that live on your phone was the best design I could come up with. The trade-off is that there's no PlantFam server to fall back on, so backup and household sharing go through your own iCloud instead.
+**Why private by design?** Data privacy. I built PlantFam mainly for me, but one day I'd love to put it on the App Store, and I didn't want to hold anyone's data. Keeping your plants on your phone, with no account, ads or tracking, was the best design I could come up with. The trade-off is that there's no PlantFam server to fall back on, so backup and household sharing go through your own iCloud instead.
 
 **Looking after plants together.** Two features came straight from my own life. When I travel, Away mode gives me a before-you-go list and a note for whoever's watering, and reminders pause while I'm gone, so nothing piles up as overdue. If someone at home can look after the plants, I share my household with them through iCloud, and my plants and their reminders show up on their phone too. Their own plants stay theirs, marked "Just mine", and if sharing ends, my plants leave their phone and theirs stay. I decided how all of this should work, from the trip checklist to who can invite whom, and delegated the building to AI. That's Delegation in practice: the design calls stayed with me, and the code went to AI.
 
 **Transparency: being open about how it's made**
 
-- This post. AI wrote the code, and I designed, decided and oversaw it. I think that's worth saying out loud.
+- This post. AI wrote the code, and I designed, decided and oversaw it. I want to be open about that.
 - In the app, a "New in PlantFam" card tells people what changed in each update.
 
 **Deployment: careful about what reaches a phone**
@@ -1501,14 +1501,14 @@ This is the D I spent the most time on. A plant app that gives confident, wrong 
 
 *The whole loop on one page. Green is AI's work, and the tags show whether it's Claude or Codex. Orange is where I decide.*
 
-1. **Three runs start the work.** Every Saturday, Claude picks the next care-advice topic and re-checks the oldest entries. Every day, Claude works through ideas and bug reports sent from the app, with a cap on how much it takes on. Every night, Codex researches the steps for taking cuttings, a few plants at a time.
-2. **Separate checks.** A researcher, fact-checker, safety editor and grader each do one job, and every change has to pass the 62 evals.
-3. **A pull request, reviewed by a second AI.** Claude opens it with what passed, what stayed a draft and why, and anything that needs me. Codex reviews it.
-4. **Then a split.** Care advice comes to me: I review it, ask for fixes, and merge only advice I'm happy to ship. Bug fixes, new plants and cutting steps are merged by Claude once every check passes.
-5. **Merge to main,** with tests and type checks passing first.
-6. **Plants, art and advice go out on their own. Code changes wait for my "ship".**
-7. **An over-the-air update** brings it to the app, with no new App Store build needed.
-8. **Rarely, new iPhone code needs a new build.** That waits for my "build", then a TestFlight build, and I submit it to the App Store myself.
+1. Three runs start the work. Every Saturday, Claude picks the next care-advice topic and re-checks the oldest entries. Every day, Claude works through ideas and bug reports sent from the app, with a cap on how much it takes on. Every night, Codex researches the steps for taking cuttings, a few plants at a time.
+2. Separate checks. A researcher, fact-checker, safety editor and grader each do one job, and every change has to pass the 62 evals.
+3. A pull request, reviewed by a second AI. Claude opens it with what passed, what stayed a draft and why, and anything that needs me. Codex reviews it.
+4. Then a split. Care advice comes to me: I review it, ask for fixes, and merge only advice I'm happy to ship. Bug fixes, new plants and cutting steps are merged by Claude once every check passes.
+5. Merge to main, with tests and type checks passing first.
+6. Plants, art and advice go out on their own. Code changes wait for my "ship".
+7. An over-the-air update brings it to the app, with no new App Store build needed.
+8. Rarely, new iPhone code needs a new build. That waits for my "build", then a TestFlight build, and I submit it to the App Store myself.
 
 ## By the numbers
 
@@ -1530,10 +1530,10 @@ Since I started the repo in August 2026:
 
 ## What I learnt
 
-- **Delegating code isn't delegating judgment.** The more AI built, the more my job became deciding and checking.
-- **Write it down.** The briefs and rules in the repo are the real spec, and they're why the agents behave.
-- **Don't let anyone grade their own homework.** Separate agents and a second model catch things one pass never would.
-- **AI made me a faster learner, not a passive one.** I understand Expo, over-the-air updates and iCloud sharing now because I had to choose between options, not because I memorised them.
+- The more code I handed to AI, the more of my job became deciding and checking.
+- Writing things down works. The briefs and rules in the repo are what keep the agents on track.
+- Nobody should grade their own homework. Separate agents and a second model catch things a single pass misses.
+- AI made me learn faster. I understand Expo, over-the-air updates and iCloud sharing now because I kept having to choose between options.
 
 This is how I want to work with AI from here on: I design the system, AI does the building, and I stay accountable for what ships. PlantFam is my proof that it works, and my plants are much happier for it 🌿.
 `,

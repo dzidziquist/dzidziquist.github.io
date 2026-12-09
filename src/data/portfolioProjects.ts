@@ -126,7 +126,7 @@ A collaboration between Lawer Akrofi and Maureen Dzifa Quist.`,
     title: "Trend of Elections in Ghana",
     description:
       "Comprehensive visualization of Ghana's electoral history, examining voting patterns, regional preferences, and macroeconomic factors affecting election results.",
-    fullDescription: `Since the first presidential election in 1992 following the country's transition to multi-party democracy, Ghana has held seven presidential elections with the two major parties—NDC and NPP—alternating power.
+    fullDescription: `Since the first presidential election in 1992 following the country's transition to multi-party democracy, Ghana has held seven presidential elections with the two major parties (NDC and NPP) alternating power.
 
 This visualization explores:
 - Vote Trends: Tracking the total votes received by NDC and NPP from 1992 to 2016, showing how electoral support has shifted over time.
@@ -156,7 +156,7 @@ This personal data visualization explores:
 - Top 100 Plays by Month: A radial visualization showing the distribution of top songs across all 12 months, with peaks during February, March, April, May, and July corresponding to road trips and international travels.
 - Monthly Listening Patterns: A bar chart showing total minutes listened each month, with March (3,294 minutes) being the highest.
 
-This visualization tells the story of my year through the music I listened to—revealing travel periods, mood patterns, and musical preferences.`,
+This visualization tells the story of my year through the music I listened to. It shows when I travelled, my moods and what I like to listen to.`,
     category: ["Data Viz 4 Fun", "Tableau"],
     image: musicPlaysImg,
     externalLink:
@@ -179,7 +179,7 @@ This visualization tells the story of my year through the music I listened to—
     slug: "places-accra-map",
     title: "Places I Have Been To in Accra",
     description:
-      "Interactive map using parameter actions and map layers in Tableau, showcasing locations visited across Greater Accra with toggle-able categories.",
+      "Interactive map using parameter actions and map layers in Tableau, with places I've visited across Greater Accra in categories you can toggle on and off.",
     fullDescription: `This project demonstrates the use of map layers and parameters in Tableau. Parameter actions give end-users of a dashboard more control in terms of interactivity, while map layers allow adding multiple layers of geographic data to a map.
 
 Key features include:
@@ -187,7 +187,7 @@ Key features include:
 - Geographic Data Sources: Using shapefiles from data.gov.gh for Greater Accra roads and Google Maps coordinates for personal location history.
 - Technical Implementation: Combining QGIS for location selection by radius with Tableau for visualization.
 
-This visualization serves as practice for mastering Tableau's advanced mapping capabilities while creating a personal geography of experiences in Accra.`,
+I made this visualization to practise Tableau's advanced mapping, and to map my own favourite places in Accra.`,
     category: "Tableau",
     image: accraMapImg,
     externalLink:
@@ -233,7 +233,7 @@ Data sourced from Wikipedia, IMDb, Fandom, and Pinterest with sound from Redring
     title: "The Boondocks: Series Deep Dive",
     description:
       "Visual analysis of The Boondocks animated series featuring character breakdowns, episode ratings per season, and series timeline from 2005-2014.",
-    fullDescription: `Cantankerous Robert "Granddad" Freeman is the legal guardian of his grandsons, 10-year-old revolutionary Huey and 8-year-old Riley, a product of contemporary rap culture. After moving the family from Chicago's South Side to the safety of suburban Woodcrest—aka the boondocks—Granddad hopes to ignore the grandkids and enjoy his golden years in peace.
+    fullDescription: `Cantankerous Robert "Granddad" Freeman is the legal guardian of his grandsons, 10-year-old revolutionary Huey and 8-year-old Riley, a product of contemporary rap culture. After moving the family from Chicago's South Side to the safety of suburban Woodcrest (aka the boondocks), Granddad hopes to ignore the grandkids and enjoy his golden years in peace.
 
 This visualization explores:
 - Series Overview: 4 seasons, 55 episodes, first aired November 6, 2005, last aired June 23, 2014.
@@ -699,7 +699,7 @@ Design: Maureen Dzifa Quist | Icons: Flaticons`,
     slug: "african-writers-books",
     title: "The Read: Books by African Writers",
     description:
-      "Creative bookshelf visualization showcasing books by African writers with reading status, book dimensions, and author information.",
+      "A bookshelf visualization of books by African writers, with reading status, book dimensions and author information.",
     fullDescription: `Going back to reading has been somewhat of an experience. Although I do not read frequently or as much as I want to, I have found that my love for greek mythology still holds but I have discovered a new love for reading books by African Writers.
 
 How To Read:
@@ -830,11 +830,11 @@ Design: @dzidzi_quist`,
     title: "Inukki",
     description:
       "Your digital closet and style assistant.",
-    fullDescription: `Inukki helps you organize your wardrobe, plan outfits, track what you wear, and receive personalized style recommendations — all from your browser.
+    fullDescription: `Inukki helps you organize your wardrobe, plan outfits, track what you wear, and receive personalized style recommendations, all from your browser.
 
 It is intentionally built as a mobile-first Progressive Web App (PWA) and installed directly to your home screen for a native-like experience.
 
-Originally prototyped in Lovable, the project was later migrated into a fully self-managed codebase developed using Claude Code — where I continue to use vibe coding within a structured, production-grade architecture and deploy via Vercel.`,
+Originally prototyped in Lovable, the project was later migrated into a fully self-managed codebase developed using Claude Code, where I continue to use vibe coding within a structured, production-grade architecture and deploy via Vercel.`,
     category: ["Product", "Consumer Research"],
     image: inukkiImg,
     externalLink: "https://inukki.vercel.app/",
@@ -850,9 +850,9 @@ Originally prototyped in Lovable, the project was later migrated into a fully se
     title: "BrickDex",
     description:
       "A LEGO rebuild assistant that maps every piece back to its bag so you can sort loose bricks and follow the instructions step by step.",
-    fullDescription: `BrickDex was born out of a very real frustration — a beloved LEGO set knocked off the table, hundreds of pieces scattered across the floor, with no way to tell which brick belonged to which bag. Hours of flipping through the instruction booklet and squinting at tiny part images followed. That moment of chaos inspired this tool: a simple way to map every piece back to its bag, so you can rebuild with confidence and skip the sorting headache.
+    fullDescription: `BrickDex was born out of a very real frustration: a beloved LEGO set knocked off the table, hundreds of pieces scattered across the floor, with no way to tell which brick belonged to which bag. Hours of flipping through the instruction booklet and squinting at tiny part images followed. That moment of chaos inspired this tool: a simple way to map every piece back to its bag, so you can rebuild with confidence and skip the sorting headache.
 
-Enter any LEGO set number and BrickDex shows you every bag and its pieces, letting you sort your loose bricks and follow the builder's guide step by step. It pulls set and part data from Rebrickable and instruction booklet data from Brickset — two independent LEGO fan databases.
+Enter any LEGO set number and BrickDex shows you every bag and its pieces, letting you sort your loose bricks and follow the builder's guide step by step. It pulls set and part data from Rebrickable and instruction booklet data from Brickset, two independent LEGO fan databases.
 
 The app features a clean, minimal interface with theme customization, dark mode support, and a responsive layout that works on both desktop and mobile. Built entirely using Claude Code and deployed via Vercel.`,
     category: "Product",
@@ -869,11 +869,11 @@ The app features a clean, minimal interface with theme customization, dark mode 
     title: "ReelFeel",
     description:
       "A film and TV diary that logs how a watch made you feel, and rates TV an episode at a time. Built end to end with an agent.",
-    fullDescription: `ReelFeel started as a conversation. Someone described two things they wanted and could not find in one place: a way to react to a film with how it actually made them feel, and a way to rate individual episodes of a season rather than stamping one score on a whole show.
+    fullDescription: `ReelFeel started as a conversation. Someone described two things they wanted and could not find in one place: a way to react to a film with how it actually made them feel, and a way to rate each episode of a season on its own.
 
-Both were worth building. The second question was mine: given an agent, could I take something like this all the way — data model, mobile app, backend, release build — end to end?
+Both were worth building. The second question was mine: with an agent, could I take something like this all the way from data model to mobile app, backend and release build?
 
-The answer to the first request is emotion tagging. Every diary entry pairs the usual — date, 0–5 stars, a written review, a rewatch flag — with tags drawn from 35 curated feelings across eight categories: Happy, Sad, Neutral, Surprised, Interested, Afraid, Disgusted, Angry. The payoff lands on the profile, where "What Moves You" ranks the emotions felt most across the whole diary. A year of watching resolves into something you can read back: mostly Neutral, often Tearful, In love four times.
+The answer to the first request is emotion tagging. Every diary entry has the usual date, 0–5 stars, written review and rewatch flag, plus tags from 35 feelings across eight categories: Happy, Sad, Neutral, Surprised, Interested, Afraid, Disgusted, Angry. On the profile, "What Moves You" ranks the emotions you felt most across the whole diary. After a year of watching, you can look back and see it: mostly Neutral, often Tearful, In love four times.
 
 The answer to the second is that TV is logged at episode resolution. Entries carry season and episode numbers, so a season you loved and a season that lost you are two different records, and an episode that wrecked you gets its own rating and its own emotion.
 
@@ -881,10 +881,10 @@ The rest of the app:
 - Discover: a hero carousel, genre filters, and rails for Now Playing and Trending This Week
 - Diary and Library: every session logged, with an activity calendar, a per-entry share sheet, and running stats
 - Watchlist: saved titles with unreleased ones flagged as coming soon, cleared once a watch is logged
-- Search: full-text TMDB search, plus recommendations that say why they are there — "Loved: The Odyssey" — instead of presenting a black box
+- Search: full-text TMDB search, plus recommendations that say why they're there (for example, "Loved: The Odyssey")
 - Profile: totals and watch time, a logging streak, and light, dark or system appearance
 
-Built in Expo and React Native on Supabase, with Row Level Security so a user can only ever read and write their own rows. TMDB supplies the film and TV metadata. reelfeel.me is the marketing site — deliberately no app functionality on the web; the product is the phone.
+Built in Expo and React Native on Supabase, with Row Level Security so a user can only ever read and write their own rows. TMDB supplies the film and TV metadata. reelfeel.me is just the marketing site. On purpose, the app itself only runs on your phone.
 
 Built through EAS Build and distributed on internal TestFlight.`,
     category: ["Product", "AI Building", "Consumer Research"],
@@ -901,23 +901,23 @@ Built through EAS Build and distributed on internal TestFlight.`,
     title: "Thyve",
     description:
       "An iOS health companion I built for myself while managing my own thyroid on PTU. Readiness, labs, food, movement and cycle in one place, with an AI that already knows the numbers.",
-    fullDescription: `Using an agent, I built Thyve for myself, while managing my own thyroid. Graves disease on PTU means labs on a schedule, a medication you cannot miss, food that interacts with the condition, and a body whose energy is not the same day to day — spread across a patient portal, a notes app, a pill reminder and a cycle tracker that know nothing about each other. Thyve is what it looks like when one app holds all of it.
+    fullDescription: `Using an agent, I built Thyve for myself, while managing my own thyroid. Graves disease on PTU means labs on a schedule, a medication you cannot miss, food that interacts with the condition, and a body whose energy changes from day to day. All of that was spread across a patient portal, a notes app, a pill reminder and a cycle tracker that know nothing about each other. Thyve puts it in one app.
 
 Six tabs:
-- Today: a readiness score built from Apple Health — resting heart rate, heart rate, HRV and sleep — over the latest labs, the next draw date, the next appointment, and the day's PTU dose with a running adherence count
+- Today: a readiness score from Apple Health (resting heart rate, heart rate, HRV and sleep), with the latest labs, the next draw date, the next appointment, and the day's PTU dose with a running adherence count
 - Labs: a plain-English headline on the current panel, then TSH, Free T4, Total T3 and TSI on reference-range bars, each dated entry expandable into what the number actually means
-- Food: iodine and selenium against daily targets tuned for hyperthyroidism, meals logged across breakfast, lunch, dinner and snack, and a favourites shelf carrying Ghanaian staples — tilapia as Nkran fish, alongside salmon and eggs
-- Move: a month heatmap keyed by session intensity, with recommendations drawn from cycle phase history rather than a generic plan
+- Food: iodine and selenium against daily targets tuned for hyperthyroidism, meals logged across breakfast, lunch, dinner and snack, and a favourites shelf with Ghanaian staples like tilapia (Nkran fish), alongside salmon and eggs
+- Move: a month heatmap keyed by session intensity, with recommendations based on cycle phase history
 - Cycle: phase calendar across menstrual, follicular, ovulation and luteal, daily logging, and predictions for the next period and fertile window
 - Ask: a companion running on the Claude API, with the condition, medication, latest labs, readiness and cycle phase assembled on-device and sent as context, so there is no re-explaining the situation before every question
 
-Movement and cycle are wired together rather than sitting in separate tabs: the workout suggested on a given day comes from where you are in your cycle, which is a connection a general fitness app has no reason to make and a thyroid condition makes necessary.
+Movement and cycle are linked: the workout suggested each day depends on where you are in your cycle. A general fitness app wouldn't do that, but with a thyroid condition it really helps.
 
-The privacy model is the architecture. No servers, no accounts, no sync — records stay on the device, Apple Health is read-only, and only the context blocks you leave switched on travel with an AI question. Settings lets you turn all of them off.
+Privacy is built in. There are no servers, accounts or sync. Records stay on the phone, Apple Health is read-only, and an AI question only takes the context you leave switched on. You can turn all of it off in Settings.
 
-The interface is dark by default — sage green on near-black, with handwritten type — so that checking labs at 7am reads like a notebook rather than a chart.
+It's dark by default, sage green on near-black with handwritten type, so checking labs at 7am feels like opening a notebook.
 
-In testing now, and still being refined.`,
+I'm fixing some bugs right now, so it's in development and not in daily use yet.`,
     category: ["Product", "AI Building"],
     image: thyveImg,
     externalLink: "#",
