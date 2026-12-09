@@ -1,0 +1,3412 @@
+<!doctype html>
+<html lang="en" data-local="false">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print Lab | Dzidzi Quist</title>
+<script>if (window.self !== window.top) document.documentElement.classList.add('framed');</script>
+<script>
+// Apply the saved theme before first paint. "system" leaves data-theme unset.
+// A page embedding the demo can pick the theme with ?theme=light|dark.
+try {
+  const asked = new URLSearchParams(location.search).get('theme');
+  const saved = asked === 'light' || asked === 'dark' ? asked : localStorage.getItem('print-lab.theme');
+  if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+} catch {}
+</script>
+<style>
+/* Tokens: light is the base; dark applies for system dark (unless forced light) or when forced dark. */
+:root {
+  color-scheme: light;
+  --page: #f6f3f1; --surface: #ffffff; --sunk: #efeae8; --ink: #1b1a1e; --muted: #5f5964; --line: #d9d2d6;
+  --pink: #f25aab; --on-pink: #2f0415; --pink-ink: #b4236f; --mint: #91cbb9; --mint-ink: #1f6e57; --ok-ink: #1f6e57;
+  --warn-ink: #8a5a00; --warn-bg: #fff1c7; --fail-bg: #ffe0ef; --pass-bg: #dcf3ea;
+  --stage-1: #ffffff; --stage-2: #e7e1e6; --bubble: #ffffff; --shadow: #1b1a1e;
+  --bar-h: 0px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #131315; --surface: #232325; --sunk: #19181b; --ink: #f2f2f2; --muted: #c3bfc4; --line: #48454a;
+    --pink-ink: #f78cc4; --mint-ink: #91cbb9; --ok-ink: #91cbb9; --warn-ink: #f6d47e; --warn-bg: #3a3020; --fail-bg: #3d1a2b; --pass-bg: #1d3a31;
+    --stage-1: #2e2a31; --stage-2: #1b191d; --bubble: #2b2a2e; --shadow: #000000;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #131315; --surface: #232325; --sunk: #19181b; --ink: #f2f2f2; --muted: #c3bfc4; --line: #48454a;
+  --pink-ink: #f78cc4; --mint-ink: #91cbb9; --ok-ink: #91cbb9; --warn-ink: #f6d47e; --warn-bg: #3a3020; --fail-bg: #3d1a2b; --pass-bg: #1d3a31;
+  --stage-1: #2e2a31; --stage-2: #1b191d; --bubble: #2b2a2e; --shadow: #000000;
+}
+
+* { box-sizing: border-box; }
+html { font: 15px/1.5 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color: var(--ink); background: var(--page); accent-color: var(--pink); }
+body { margin: 0; background: var(--page); }
+[hidden] { display: none !important; }
+h1, h2, h3, p { margin: 0; }
+a { color: var(--mint-ink); }
+input, button, select { font: inherit; color: inherit; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset:disabled .chips, fieldset:disabled .field { opacity: .5; }
+legend { padding: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+
+/* Buttons: portfolio pill with a hard ink shadow. */
+button { cursor: pointer; border: 1.5px solid var(--ink); border-radius: .75rem; padding: .5rem .85rem; background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 2px 0 var(--shadow); transition: transform .08s, box-shadow .08s; }
+button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 3px 0 var(--shadow); }
+button:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 var(--shadow); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--pink); color: var(--on-pink); }
+button.quiet { border-color: transparent; box-shadow: none; background: transparent; padding: .35rem .5rem; color: var(--mint-ink); }
+button.quiet:hover:not(:disabled) { transform: none; box-shadow: none; text-decoration: underline; }
+
+/* App shell */
+.app { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh; }
+.topbar { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; padding: .6rem 1rem; border-bottom: 1px solid var(--line); background: var(--surface); }
+.brand { display: flex; align-items: center; gap: .6rem; margin-right: auto; }
+.brand a { font-size: .8rem; font-weight: 700; color: var(--ink); border: 1px solid var(--ink); border-radius: 99px; padding: .1rem .55rem; text-decoration: none; }
+.brand h1 { font-size: 1.15rem; letter-spacing: -.02em; color: var(--pink-ink); }
+.topbar .group { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+.topbar button { padding: .35rem .7rem; font-size: .9rem; }
+#more-toggle { display: none; }
+#menu-status { font-size: .85rem; color: var(--mint-ink); }
+#menu-status:empty { display: none; }
+
+.pill { display: inline-flex; align-items: center; gap: .4rem; border-radius: 99px !important; font-size: .85rem !important; }
+.pill::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: var(--muted); }
+.pill[data-state="pass"]::before { background: #3aa57f; }
+.pill[data-state="review"]::before { background: #e0a526; }
+.pill[data-state="fail"]::before { background: var(--pink); }
+
+.segmented { display: inline-flex; padding: .2rem; gap: .2rem; border-radius: .8rem; background: var(--sunk); border: 1px solid var(--line); }
+.segmented button, .segmented label { border: 0; box-shadow: none; background: transparent; border-radius: .6rem; padding: .3rem .7rem; font-weight: 700; font-size: .9rem; color: var(--muted); cursor: pointer; }
+.segmented button:hover:not(:disabled) { transform: none; box-shadow: none; color: var(--ink); }
+.segmented [aria-pressed="true"], .segmented label:has(input:checked) { background: var(--ink); color: var(--surface); box-shadow: none; }
+.segmented [aria-pressed="true"]:hover:not(:disabled), .segmented label:has(input:checked):hover { color: var(--surface); }
+.segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented.full { display: flex; }
+.stl-next { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .8rem; }
+#stl-edit .field-row { display: flex; align-items: center; gap: .6rem; margin-top: .3rem; }
+#stl-edit .field-row input[type=range] { flex: 1; }
+#stl-edit .unit-input { display: inline-flex; align-items: center; gap: .25rem; }
+#stl-edit .unit-input input { width: 4.6rem; }
+.stl-dims { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin-top: .5rem; }
+.stl-dims label { display: grid; gap: .2rem; font-size: .8rem; font-weight: 700; color: var(--muted); }
+.stl-dims .unit-input input { width: 100%; min-width: 0; }
+.limit-scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: .3rem; margin-top: .35rem; }
+.limit-scale button { position: relative; padding: .55rem 0 .45rem; font-size: .9rem; border-radius: .6rem; box-shadow: 0 1.5px 0 var(--shadow); overflow: hidden; }
+.limit-scale button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--risk); }
+.limit-scale button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.limit-scale button[aria-pressed="true"]::after { height: 7px; }
+.limit-labels { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: .3rem; font-size: .74rem; font-weight: 700; color: var(--muted); }
+.limit-labels span:nth-child(1) { grid-column: 1; text-align: left; }
+.limit-labels span:nth-child(2) { grid-column: 3; text-align: center; }
+.limit-labels span:nth-child(3) { grid-column: 4 / 6; text-align: right; }
+fieldset:disabled .limit-scale { opacity: .5; }
+.drop-zone { display: grid; justify-items: center; gap: .3rem; text-align: center; padding: 1.4rem 1rem; margin-top: .8rem; border: 2px dashed var(--line); border-radius: 1rem; background: var(--sunk); cursor: pointer; }
+.drop-zone:hover, .drop-zone[data-over], .drop-zone:focus-within { border-color: var(--ink); }
+.drop-zone[data-has-file] { border-style: solid; border-color: var(--ink); }
+.drop-zone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.designer-row { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.make-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
+.make-row #apply-idea { margin-left: auto; }
+.segmented.full > * { flex: 1; text-align: center; }
+
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.chips button { padding: .35rem .7rem; font-size: .88rem; border-radius: 99px; box-shadow: 0 1.5px 0 var(--shadow); }
+.chips button small { display: block; font-weight: 600; font-size: .72rem; color: var(--muted); }
+.chips button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.chips button[aria-pressed="true"] small { color: inherit; opacity: .75; }
+
+.workspace { display: grid; grid-template-columns: minmax(20rem, 27rem) minmax(0, 1fr); grid-template-areas: "panel stage"; min-height: 0; }
+
+/* Control panel */
+.panel { grid-area: panel; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--surface); }
+.tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: .2rem; padding: .7rem .75rem; border-bottom: 1px solid var(--line); }
+.tabs button { border: 0; box-shadow: none; background: transparent; border-radius: .7rem; padding: .35rem .15rem; font-size: .8rem; color: var(--muted); display: grid; justify-items: center; gap: .1rem; }
+.tabs button:hover:not(:disabled) { transform: none; box-shadow: none; background: var(--sunk); color: var(--ink); }
+.tabs button span { display: grid; place-items: center; width: 1.55rem; height: 1.55rem; border-radius: 50%; border: 1.5px solid currentColor; font-size: .78rem; }
+.tabs button[aria-selected="true"] { color: var(--ink); background: var(--sunk); }
+.tabs button[aria-selected="true"] span { background: var(--pink); color: var(--on-pink); border-color: var(--ink); }
+#slice { overflow-y: auto; flex: 1; }
+.tab-panel { display: grid; gap: 1.1rem; padding: 1.1rem 1rem 1.5rem; }
+.tab-panel > header h2 { font-size: 1.35rem; letter-spacing: -.02em; }
+.tab-panel > header p { color: var(--muted); margin-top: .15rem; }
+.section-label { font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: .45rem; display: block; }
+.hint { font-size: .85rem; color: var(--muted); }
+.next { justify-self: end; }
+.stack { display: grid; gap: .85rem; }
+
+label { font-weight: 700; }
+input[type=number], input[type=text], select { width: 100%; border: 1.5px solid var(--line); background: var(--sunk); border-radius: .65rem; padding: .5rem .6rem; }
+input[type=number]:focus, input[type=text]:focus, select:focus { border-color: var(--ink); outline: none; }
+input[type=text], select { margin-top: .3rem; }
+input:invalid { border-color: var(--pink); }
+
+/* Starting-shape tiles */
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: .55rem; }
+.tile { display: grid; justify-items: center; gap: .3rem; padding: .6rem .3rem .5rem; border-radius: 1rem; font-size: .8rem; line-height: 1.2; box-shadow: 0 2px 0 var(--shadow); }
+.tile svg { width: 3rem; height: 3rem; color: var(--ink); }
+.tile svg .fill { fill: var(--sunk); }
+.tile svg .pattern { stroke-width: 1.4; opacity: .6; }
+.tile[aria-pressed="true"] { background: var(--fail-bg); }
+.tile[aria-pressed="true"] svg .fill.plain { fill: var(--pink); }
+.idea-row { display: grid; gap: .45rem; }
+.idea-box { position: relative; display: block; margin-top: .3rem; border: 1.5px solid var(--line); background: var(--sunk); border-radius: .65rem; }
+.idea-box:focus-within { border-color: var(--ink); }
+.idea-box textarea { display: block; width: 100%; min-height: 4.6rem; max-height: 11rem; resize: none; border: 0; background: transparent; padding: .55rem .65rem 2.5rem; font: inherit; color: inherit; line-height: 1.4; outline: none; }
+.idea-tools { position: absolute; right: .3rem; bottom: .3rem; display: flex; gap: .2rem; }
+#apply-idea { min-width: 7rem; }
+@media (max-width: 560px) { #apply-idea { flex: 1 1 100%; } }
+.icon-btn { width: 2.1rem; height: 2.1rem; padding: 0; display: grid; place-items: center; border-radius: .6rem; box-shadow: none; border: 1.5px solid transparent; background: transparent; color: var(--ink); }
+.icon-btn:hover { background: var(--sunk); transform: none; box-shadow: none; }
+.icon-btn svg { width: 1.15rem; height: 1.15rem; }
+.icon-btn[aria-pressed="true"] { background: var(--pink); color: var(--on-pink); border-color: var(--ink); animation: listen 1.2s ease-in-out infinite; }
+@keyframes listen { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--pink) 30%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .icon-btn[aria-pressed="true"] { animation: none; } }
+.photo-chip { display: inline-flex; align-items: center; gap: .5rem; margin-top: .5rem; padding: .25rem .3rem .25rem .25rem; border: 1.5px solid var(--line); border-radius: .8rem; font-size: .85rem; font-weight: 600; }
+.photo-chip img { width: 2.6rem; height: 2.6rem; object-fit: cover; border-radius: .55rem; }
+.photo-chip button { padding: .15rem .5rem; font-size: .8rem; box-shadow: none; }
+#design-feedback[data-busy] { color: var(--muted); }
+#design-feedback[data-busy]::before { content: ""; display: inline-block; width: .8rem; height: .8rem; margin-right: .45rem; vertical-align: -.1rem; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+.recipe-head h3 { margin: 0; font-size: 1.1rem; }
+.recipe-head p { margin: .25rem 0 0; color: var(--muted); font-size: .9rem; }
+#recipe-warnings { margin: 0; padding-left: 1.1rem; color: var(--warn-ink); font-size: .85rem; }
+#recipe-warnings:empty { display: none; }
+.send-card { border: 1.5px solid var(--line); border-radius: 1rem; padding: .85rem .9rem; display: grid; gap: .5rem; }
+.send-card strong { font-size: .95rem; }
+.send-card p { margin: 0; }
+.lan-url { font: 600 .85rem ui-monospace, Menlo, monospace; word-break: break-all; background: var(--sunk); padding: .45rem .55rem; border-radius: .5rem; user-select: all; }
+#design-feedback { color: var(--mint-ink); font-size: .9rem; font-weight: 700; }
+#design-feedback:empty { display: none; }
+.design-progress { margin-top: .5rem; border: 1.5px solid var(--line); border-radius: .9rem; padding: .6rem .7rem; display: grid; gap: .45rem; background: var(--surface); }
+.design-progress[hidden] { display: none; }
+.progress-head { display: flex; justify-content: space-between; gap: .5rem; font-size: .8rem; color: var(--muted); font-weight: 600; }
+.progress-time { font-variant-numeric: tabular-nums; }
+.progress-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: .25rem; font-size: .85rem; }
+.progress-steps li { color: var(--muted); padding-left: 1.2rem; position: relative; }
+.progress-steps li::before { content: "✓"; position: absolute; left: 0; color: var(--mint-ink); font-weight: 700; }
+.progress-steps li:last-child { color: var(--ink); font-weight: 700; }
+.progress-steps li:last-child::before { content: "•"; color: var(--ink); }
+.progress-wait { margin: 0; color: var(--muted); font-size: .8rem; }
+.progress-wait:empty { display: none; }
+.cad-draft { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
+  width: min(70%, 34rem); margin: 0; z-index: 1; pointer-events: none;
+  overflow: hidden; border: 1px solid var(--line); border-radius: .9rem; background: var(--surface); }
+.cad-draft img { display: block; width: 100%; max-height: 48vh; object-fit: contain; background: #f8f8f8; }
+.cad-draft p { margin: 0; padding: .45rem .7rem; color: var(--muted); text-align: center; font-size: .8rem; }
+
+.beginner { border: 1.5px dashed var(--line); border-radius: 1rem; padding: .85rem .9rem; }
+.beginner ol { margin: .4rem 0 0; padding-left: 1.2rem; display: grid; gap: .2rem; }
+.beginner li::marker { font-weight: 800; color: var(--pink-ink); }
+
+/* Slider + number pairs */
+.field { display: grid; gap: .25rem; }
+.field-top { display: flex; align-items: center; gap: .4rem; }
+.field-top > label { margin-right: auto; }
+.value-box { display: flex; align-items: center; gap: .3rem; }
+.value-box input[type=number] { width: 5.2rem; text-align: right; padding: .3rem .5rem; }
+.field input[type=range] { width: 100%; margin: 0; }
+.unit { color: var(--muted); font-weight: 600; font-size: .85rem; min-width: 1.4rem; }
+.reset-btn { border: 0; box-shadow: none; background: transparent; padding: .1rem .35rem; color: var(--mint-ink); font-size: .95rem; line-height: 1; }
+.reset-btn:hover:not(:disabled) { transform: none; box-shadow: none; background: var(--sunk); }
+.toggle-row { display: flex; align-items: center; gap: .5rem; font-weight: 700; }
+.toggle-row input { width: 1.1rem; height: 1.1rem; }
+.part-card { border: 1.5px solid var(--line); border-radius: 1rem; padding: .8rem .85rem; display: grid; gap: .6rem; }
+
+/* Readiness popover */
+[popover] { margin: 0; inset: auto; position: fixed; color: var(--ink); background: var(--surface); border: 1.5px solid var(--ink); border-radius: 1rem; box-shadow: 0 4px 0 var(--shadow); padding: .9rem; }
+#ready-pop { width: min(23rem, calc(100vw - 2rem)); }
+#ready-pop h3 { font-size: 1.05rem; }
+#ready-summary { color: var(--muted); font-size: .88rem; margin: .15rem 0 .65rem; }
+.ready-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.ready-list li { border-radius: .8rem; padding: .5rem .7rem; background: var(--sunk); font-size: .9rem; }
+.ready-list li[data-state="pass"] { background: var(--pass-bg); }
+.ready-list li[data-state="review"] { background: var(--warn-bg); }
+.ready-list .fixes { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .45rem; }
+.ready-list .fixes > span { font-weight: 700; font-size: .8rem; width: 100%; }
+.ready-list .fixes button { font-size: .8rem; padding: .25rem .6rem; }
+.ready-list .fixes p { margin: 0; width: 100%; font-size: .8rem; color: var(--muted); }
+.ready-list .fixes span:not(:first-child) { margin-top: .3rem; }
+.ready-list .fixes p.fix-note { color: inherit; font-weight: 600; }
+.ready-list li[data-state="fail"] { background: var(--fail-bg); }
+.ready-list li[data-state="pass"] strong { color: var(--ok-ink); }
+.ready-list li[data-state="review"] strong { color: var(--warn-ink); }
+.ready-list li[data-state="fail"] strong { color: var(--pink-ink); }
+.pop-actions { display: flex; justify-content: space-between; align-items: center; margin-top: .6rem; gap: .5rem; }
+#color-pop { padding: .7rem; }
+.swatches { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+.swatch { width: 2.1rem; height: 2.1rem; padding: 0; border-radius: 50%; border: 1.5px solid var(--ink); box-shadow: 0 2px 0 var(--shadow); }
+.swatch[aria-pressed="true"] { outline: 2.5px solid var(--pink); outline-offset: 2px; }
+#color-pop { width: 16.5rem; }
+.picker { display: grid; gap: .55rem; margin: .45rem 0 .7rem; }
+.sv { position: relative; height: 8.5rem; border-radius: .7rem; border: 1.5px solid var(--ink); cursor: crosshair; touch-action: none;
+  background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent), hsl(var(--hue, 328) 100% 50%); }
+.sv:focus-visible { outline: 2.5px solid var(--pink); outline-offset: 2px; }
+.sv-thumb { position: absolute; width: 1.05rem; height: 1.05rem; margin: -.525rem 0 0 -.525rem; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 0 0 1.5px #232325, 0 2px 4px rgba(0,0,0,.35); pointer-events: none; }
+.hue { -webkit-appearance: none; appearance: none; width: 100%; height: .85rem; margin: 0; border-radius: 1rem; border: 1.5px solid var(--ink); cursor: pointer;
+  background: linear-gradient(to right, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00); }
+.hue::-webkit-slider-thumb { -webkit-appearance: none; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: hsl(var(--hue, 328) 100% 50%); border: 2.5px solid #fff; box-shadow: 0 0 0 1.5px #232325; }
+.hue::-moz-range-thumb { width: 1rem; height: 1rem; border-radius: 50%; background: hsl(var(--hue, 328) 100% 50%); border: 2.5px solid #fff; box-shadow: 0 0 0 1.5px #232325; }
+.hue:focus-visible { outline: 2.5px solid var(--pink); outline-offset: 2px; }
+.picker-row { display: flex; align-items: center; gap: .5rem; }
+.picker-chip { flex: none; width: 2.1rem; height: 2.1rem; border-radius: .55rem; border: 1.5px solid var(--ink); box-shadow: 0 2px 0 var(--shadow); }
+.picker-row .hex-field { margin-top: 0; }
+.system-picker { position: relative; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; margin-left: auto; border: 1.5px dashed var(--line); border-radius: .55rem; color: var(--muted); font-weight: 800; cursor: pointer; }
+.system-picker:hover { border-color: var(--ink); color: var(--ink); }
+.system-picker:focus-within { outline: 2.5px solid var(--pink); outline-offset: 2px; }
+.system-picker input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.palette-label { display: block; margin: .15rem 0 .4rem; }
+#recent-wrap { margin-top: .6rem; }
+#recent .swatch { width: 1.7rem; height: 1.7rem; }
+.hex-field { display: flex; align-items: center; gap: .3rem; margin-top: .6rem; font-size: .8rem; font-weight: 700; }
+.hex-field > span:first-child { margin-right: .3rem; color: var(--muted); }
+.hex-field .hash { color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
+.hex-field input { width: 5.6rem; padding: .35rem .5rem; font: 600 .9rem ui-monospace, Menlo, monospace; text-transform: lowercase; border: 1.5px solid var(--line); border-radius: .5rem; background: var(--sunk); color: var(--ink); }
+.hex-field input:focus-visible { outline: 2px solid var(--pink); outline-offset: 1px; border-color: var(--ink); }
+.hex-field input[aria-invalid="true"] { border-color: #d64545; }
+.hex-note:empty { display: none; }
+.color-dot { display: inline-block; width: .85rem; height: .85rem; border-radius: 50%; border: 1.5px solid var(--ink); vertical-align: -.1rem; margin-right: .3rem; }
+
+details { border: 1px solid var(--line); border-radius: .8rem; padding: .55rem .75rem; }
+details summary { cursor: pointer; font-weight: 700; }
+details p { margin-top: .4rem; color: var(--muted); font-size: .9rem; }
+.dimensions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; margin-top: .5rem; }
+.dimensions input { margin-top: .25rem; }
+#slice-controls { display: grid; gap: .65rem; }
+#slice-controls label:has(input[type=checkbox]) { display: flex; gap: .45rem; align-items: center; font-weight: 600; }
+#result:not(:empty) { border-radius: 1rem; background: var(--sunk); padding: .85rem .9rem; }
+#result strong { font-size: 1.1rem; }
+#result ul { padding-left: 1.2rem; }
+
+/* Stage */
+.stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; margin: 0; background: radial-gradient(ellipse 75% 70% at 50% 42%, var(--stage-1), var(--stage-2)); }
+.stage canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.stage canvas:active { cursor: grabbing; }
+.part-bar { position: absolute; bottom: 4.3rem; left: 50%; transform: translateX(-50%); background: var(--surface); }
+@media (max-width: 1280px) { .orbit-hint { display: none; } }
+.viewbar { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; align-items: center; gap: .3rem; padding: .35rem; border-radius: 1rem; background: var(--surface); border: 1.5px solid var(--ink); box-shadow: 0 3px 0 var(--shadow); white-space: nowrap; max-width: calc(100% - 2rem); overflow-x: auto; }
+.viewbar button { box-shadow: none; border-color: transparent; padding: .3rem .6rem; font-size: .88rem; }
+.viewbar button:hover:not(:disabled) { transform: none; box-shadow: none; background: var(--sunk); }
+.viewbar button[aria-pressed="true"] { border-color: var(--ink); }
+#undo, #redo { font-size: 1.15rem; line-height: 1; padding: .2rem .5rem; }
+.render-mode { position: absolute; right: 1rem; top: .9rem; background: var(--surface); border: 1.5px solid var(--ink); box-shadow: 0 3px 0 var(--shadow); }
+.render-mode button { padding: .25rem .65rem; }
+.render-mode button[aria-pressed="true"] { background: var(--ink); color: var(--surface); box-shadow: none; }
+.viewbar .short { display: none; }
+.viewbar .sep { width: 1px; align-self: stretch; background: var(--line); }
+#preview-status { position: absolute; top: 3.5rem; right: 1rem; font-size: .85rem; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: .2rem .7rem; }
+#preview-status:empty { display: none; }
+.overhang-legend { position: absolute; top: 5.6rem; right: 1rem; display: flex; align-items: center; gap: .45rem; font-size: .85rem; background: var(--surface); border: 1.5px solid var(--ink); border-radius: 99px; padding: .15rem .3rem .15rem .55rem; box-shadow: 0 2px 0 var(--shadow); }
+.overhang-legend { flex-wrap: wrap; max-width: calc(100% - 2rem); border-radius: .85rem; }
+.overhang-legend .key { display: inline-flex; align-items: center; gap: .3rem; }
+.overhang-legend .key[hidden] { display: none; }
+.overhang-legend .swatch { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 1.5px solid var(--ink); }
+.overhang-legend .near { background: #ffad1f; }
+.overhang-legend .stripes { background: repeating-linear-gradient(-45deg, #ed2924 0 4px, #5c0a0a 4px 8px); }
+.overhang-legend[data-off] .swatch { opacity: .35; }
+.overhang-legend button { font-size: .8rem; padding: .15rem .45rem; }
+.orbit-hint { position: absolute; right: 1rem; bottom: 1.3rem; font-size: .8rem; color: var(--muted); }
+
+/* Buddies */
+.buddy { grid-area: stage; align-self: start; justify-self: start; z-index: 1; margin: .9rem; max-width: min(23rem, calc(100% - 1.8rem)); display: flex; gap: .65rem; align-items: flex-start; }
+/* Codex's buddy art is drawn for charcoal, so it always sits on a charcoal badge (both themes). */
+.buddy-face { flex: none; width: 4.2rem; height: 4.2rem; padding: .1rem; border-radius: 50%; background: #232325; border: 1.5px solid var(--ink); box-shadow: 0 3px 0 var(--shadow); animation: bob 3.2s ease-in-out infinite; }
+.bubble { position: relative; background: var(--bubble); border: 1.5px solid var(--ink); border-radius: 1rem; padding: .6rem .8rem .5rem; box-shadow: 0 3px 0 var(--shadow); }
+.bubble::before { content: ""; position: absolute; left: -.5rem; top: 1.1rem; width: .8rem; height: .8rem; background: var(--bubble); border-left: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); transform: rotate(45deg); }
+.bubble strong { display: block; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--pink-ink); }
+.bubble[data-who="chatgpt"] strong { color: var(--mint-ink); }
+.bubble p { margin-top: .1rem; font-size: .93rem; }
+.bubble .bubble-actions { display: flex; gap: .1rem; margin: .25rem 0 0 -.5rem; }
+.bubble .bubble-actions button { font-size: .8rem; }
+@keyframes bob { 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .buddy-face { animation: none; } button { transition: none; } }
+
+dialog { color: var(--ink); background: var(--surface); border: 1.5px solid var(--ink); border-radius: 1rem; width: min(24rem, calc(100% - 2rem)); box-shadow: 0 4px 0 var(--shadow); }
+dialog::backdrop { background: #131315aa; }
+dialog form { display: grid; gap: .8rem; }
+dialog .actions { display: flex; gap: .5rem; justify-content: end; }
+
+/* Phone and narrow tablets: bar, then preview (both pinned), buddy, controls. */
+@media (max-width: 820px) {
+  .app { height: auto; display: block; }
+  .topbar { position: sticky; top: 0; z-index: 5; padding: .5rem .75rem; gap: .45rem; }
+  .brand a { display: none; }
+  #more-toggle { display: inline-flex; }
+  #project-menu { order: 10; width: 100%; }
+  #project-menu:not([data-open]) { display: none; }
+  .workspace { grid-template-columns: 1fr; grid-template-areas: "stage" "buddy" "panel"; }
+  .cad-draft img { max-height: 24svh; }
+  .stage { height: 44svh; min-height: 16rem; position: sticky; top: var(--bar-h); z-index: 2; border-bottom: 1px solid var(--line); }
+  .buddy { grid-area: buddy; margin: .8rem .75rem 0; max-width: none; }
+  .panel { border-right: 0; }
+  #slice { overflow: visible; }
+  .orbit-hint { display: none; }
+  .viewbar { bottom: .6rem; gap: .1rem; }
+  .viewbar .long, .viewbar .sep { display: none; }
+  .viewbar .short { display: inline; }
+  .color-dot { margin-right: 0; }
+  .render-mode { left: .6rem; right: auto; top: auto; bottom: 3.9rem; }
+  .overhang-legend { top: auto; bottom: 6.2rem; right: .6rem; }
+  .render-mode button { padding: .15rem .55rem; font-size: .82rem; }
+  .viewbar button { padding: .3rem .45rem; }
+  .part-bar { top: .6rem; bottom: auto; }
+  #preview-status { top: auto; bottom: 4rem; right: .6rem; }
+  .tab-panel { padding-inline: .75rem; }
+}
+@media (max-width: 420px) {
+  .tabs button { font-size: .72rem; }
+  .viewbar button { padding: .3rem .45rem; }
+}
+/* Quieter type, lighter borders, and small tactile finish samples. */
+:root { --quiet-edge: color-mix(in srgb, currentColor 24%, transparent); }
+h1,h2,h3,.section-label { font-weight: 650; }
+button, summary, label, .tile, .tab { font-weight: 550; }
+strong, b { font-weight: 620; }
+button, .tile, .tab { box-shadow: none; }
+button:not(.primary), .tile { border-color: var(--quiet-edge); }
+.finish-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem; }
+.finish-grid button { display:grid;grid-template-columns:2.2rem 1fr;align-items:center;gap:.55rem;text-align:left;
+  border-radius:.55rem;padding:.45rem .55rem;min-width:0;min-height:3.1rem; }
+.finish-grid button[aria-pressed=true] { border-color:currentColor; }
+.finish-grid button span { height:1.6rem;border-radius:.25rem;background:#9b839c; }
+.finish-grid [data-value=ridged] span { background:repeating-linear-gradient(90deg,#b29bb5 0 4px,#735f78 4px 7px); }
+.finish-grid [data-value=knurled] span { background:repeating-linear-gradient(45deg,#98819e 0 3px,transparent 3px 6px),repeating-linear-gradient(-45deg,#b299b7 0 3px,#56475f 3px 6px); }
+.finish-grid [data-value=faceted] span { background:linear-gradient(120deg,#67546d 0 29%,#b49db6 29% 66%,#8a728e 66%); }
+#lattice-fields input { width:100%;min-width:0; }
+@media (min-width: 761px) { #buddy { margin-top:3rem; } }
+.segmented button, .segmented label, .toggle-row, .stl-dims label, .brand a, details summary { font-weight:550; }
+#design-feedback,.beginner li::marker { font-weight:600; }
+button:hover:not(:disabled), button:active:not(:disabled) { box-shadow:none; }
+.viewbar,.render-mode,[popover],.buddy-face { border-width:1px; border-color:var(--quiet-edge); box-shadow:none; }
+#buddies-toggle { font-size:1rem;width:2rem;height:2rem;display:grid;place-items:center;padding:0; }
+/* Portfolio demo: no scrollbars inside the phone frame */
+html{scrollbar-width:none}::-webkit-scrollbar{display:none}
+/* Inside the phone frame on dzidziquist.com: leave room for the status bar and rounded corners. */
+.framed .topbar{padding-top:2.6rem}
+</style>
+<script>
+// A fresh accent on every visit, from the same four palettes as dzidziquist.com:
+// [hue, saturation, lightness] of the accent, then [hue, saturation] of the color it's paired with.
+(() => {
+  const palettes = [[328, 85, 65, 150, 45], [45, 90, 60, 265, 65], [82, 85, 55, 330, 75], [270, 70, 70, 45, 90]];
+  const [h, sat, light, ph, ps] = palettes[Math.floor(Math.random() * palettes.length)];
+  const hsl = (hue, s, l) => `hsl(${hue} ${s}% ${l}%)`;
+  const both = `--pink: ${hsl(h, sat, light)}; --on-pink: ${hsl(h, 60, 10)}; --mint: ${hsl(ph, ps, 65)};`;
+  const day = `--pink-ink: ${hsl(h, Math.min(sat, 75), h > 30 && h < 100 ? 26 : 34)}; --mint-ink: ${hsl(ph, Math.min(ps, 70), 30)}; --fail-bg: ${hsl(h, 90, 93)};`;
+  const night = `--pink-ink: ${hsl(h, sat, 76)}; --mint-ink: ${hsl(ph, ps, 72)}; --fail-bg: ${hsl(h, 40, 18)};`;
+  const style = document.createElement('style');
+  style.id = 'accent';
+  style.textContent = `:root { ${both} ${day} }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { ${night} } }
+:root[data-theme="dark"] { ${night} }`;
+  document.head.append(style);
+  document.documentElement.dataset.accent = h;
+})();
+</script>
+
+<div class="app">
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <a href="https://www.dzidziquist.com/">↗ dzidziquist</a>
+      <h1>Print Lab</h1>
+    </div>
+    <span id="menu-status" role="status"></span>
+    <div class="group" id="project-menu">
+      <nav class="group" aria-label="Design menu">
+        <button type="button" id="new-design">New</button>
+        <button type="button" id="save-design">Save</button>
+        <button type="button" id="open-design">Open</button>
+        <button type="button" id="share-design">Share</button>
+      </nav>
+      <div class="segmented theme-toggle" role="group" aria-label="Color theme">
+        <button type="button" data-theme-choice="system" title="Match system">Auto</button>
+        <button type="button" data-theme-choice="light">Light</button>
+        <button type="button" data-theme-choice="dark">Dark</button>
+      </div>
+    </div>
+    <div class="group">
+      <button type="button" class="pill" id="ready-pill" popovertarget="ready-pop" data-state="review">Checking…</button>
+      <button type="button" class="primary" id="download-design">Download STL</button>
+      <button type="button" id="more-toggle" aria-expanded="false" aria-controls="project-menu">More</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <section class="panel" aria-label="Design controls">
+      <div class="tabs" role="tablist" aria-label="Steps">
+        <button type="button" role="tab" id="tab-setup" aria-controls="panel-setup" aria-selected="true"><span>1</span>Setup</button>
+        <button type="button" role="tab" id="tab-shape" aria-controls="panel-shape" aria-selected="false" tabindex="-1"><span>2</span>Shape</button>
+        <button type="button" role="tab" id="tab-pattern" aria-controls="panel-pattern" aria-selected="false" tabindex="-1"><span>3</span>Pattern</button>
+        <button type="button" role="tab" id="tab-surface" aria-controls="panel-surface" aria-selected="false" tabindex="-1"><span>4</span>Surface</button>
+        <button type="button" role="tab" id="tab-print" aria-controls="panel-print" aria-selected="false" tabindex="-1"><span>5</span>Print</button>
+      </div>
+
+      <form id="slice" novalidate>
+        <!-- 1 · Setup -->
+        <div class="tab-panel" role="tabpanel" id="panel-setup" aria-labelledby="tab-setup">
+          <header>
+            <h2>What are we making?</h2>
+            <p>Describe what you want to make, add a reference, or import a model.</p>
+          </header>
+          <fieldset class="segmented full" aria-label="Model source">
+            <label><input type="radio" name="source" value="tray" checked> Design one</label>
+            <label><input type="radio" name="source" value="stl"> Import an STL</label>
+          </fieldset>
+          <fieldset id="upload" hidden disabled>
+            <legend class="sr-only">STL file</legend>
+            <label class="drop-zone" id="drop-zone" for="file">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg>
+              <strong id="drop-title">Choose an STL file</strong>
+              <span class="hint" id="drop-note">or drop it here. From MakerWorld, Printables, Thingiverse or your own CAD.</span>
+              <input type="file" id="file" aria-label="STL file" accept=".stl" required>
+            </label>
+            <p class="hint" style="margin-top: .5rem">Models in millimeters work best. You can resize and turn it here.</p>
+            <div class="stl-next" id="stl-next" hidden>
+              <button type="button" class="primary" id="stl-print">Print it as is →</button>
+              <button type="button" id="stl-adjust">Resize or turn it</button>
+            </div>
+          </fieldset>
+          <fieldset id="design-start" class="stack">
+            <legend class="sr-only">Starting point</legend>
+            <select id="family" hidden aria-hidden="true" tabindex="-1">
+              <option value="tray">Catchall tray</option><option value="bowl">Catchall bowl</option>
+              <option value="planter">Planter cover</option><option value="holder">Pencil holder</option>
+              <option value="vase">Decorative vase</option><option value="hook">Coat hook</option><option value="custom">Your design</option>
+            </select>
+            <div>
+              <div class="idea-row" style="margin-top: .7rem">
+                <label for="idea">Describe what you want to make
+                  <span class="idea-box">
+                    <textarea id="idea" rows="2" placeholder="A pegboard 200 wide, or a lamp for an E26 bulb with a night-light glow" autocomplete="off"></textarea>
+                    <span class="idea-tools">
+                      <button type="button" class="icon-btn" id="idea-voice" aria-pressed="false" aria-label="Say it" title="Say it" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+                      <button type="button" class="icon-btn" id="idea-photo" aria-label="Add a photo or sketch" title="Add a photo or sketch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+                    </span>
+                  </span>
+                </label>
+                <div class="make-row">
+                  <div class="designer-row" id="designer-row" hidden>
+                    <span class="hint">Design by</span>
+                    <div class="segmented" role="group" aria-label="Who designs it" id="designer-pick"></div>
+                  </div>
+                  <button type="button" id="apply-idea">Make it</button>
+                </div>
+              </div>
+              <input type="file" id="idea-file" accept="image/*" hidden>
+              <div class="photo-chip" id="photo-chip" hidden><img id="photo-thumb" alt="Your photo"><span>Photo added</span><button type="button" id="photo-remove">Remove</button></div>
+              <p class="hint" id="idea-hint" style="margin-top: .4rem">Type it, say it, or snap a photo or sketch. Sizes, colors and “ribbed”, “twisted” or “with a saucer” work with the built-in examples.</p>
+              <p id="design-feedback" role="status" style="margin-top: .4rem"></p>
+              <div class="design-progress" id="design-progress" hidden>
+                <div class="progress-head"><span id="progress-who">Working</span><span class="progress-time" id="progress-time">0:00</span></div>
+                <ol class="progress-steps" id="progress-steps" aria-live="polite"></ol>
+                <p class="progress-wait" id="progress-wait" role="status"></p>
+              </div>
+            </div>
+            <details id="browse-examples">
+              <summary>Browse examples</summary>
+              <div class="stack" style="margin-top: .7rem">
+            <div>
+              <span class="section-label">Plain shapes</span>
+              <div class="tiles" id="tiles"></div>
+            </div>
+            <div>
+              <span class="section-label">Styled examples</span>
+              <div class="tiles" id="styled-tiles"></div>
+            </div>
+              <label for="starter-pick">More starting points
+                <select id="starter-pick"><option value="">Choose an idea…</option></select>
+              </label>
+              </div>
+            </details>
+          </fieldset>
+          <fieldset id="setup-set" class="stack">
+            <legend class="section-label">Your printer</legend>
+            <div>
+              <label for="printer" class="sr-only">Printer</label>
+              <select id="printer" style="margin-top: 0">
+                <option value="custom">Other printer · enter build volume</option>
+              </select>
+              <fieldset id="custom-bed" hidden disabled style="margin-top: .7rem">
+                <legend class="hint">Build volume (mm) · on your printer's spec sheet</legend>
+                <div class="dimensions">
+                  <label>Bed X<input id="bed-x" type="number" min="20" max="2000" value="220" required></label>
+                  <label>Bed Y<input id="bed-y" type="number" min="20" max="2000" value="220" required></label>
+                  <label>Bed Z<input id="bed-z" type="number" min="20" max="2000" value="250" required></label>
+                </div>
+              </fieldset>
+            </div>
+            <div>
+              <label for="material" class="section-label">Material</label>
+              <select id="material" aria-describedby="material-guide material-profile">
+                <option value="pla">PLA · everyday prints</option>
+                <option value="petg">PETG · practical parts</option>
+                <option value="abs">ABS · heat-tolerant parts</option>
+                <option value="asa">ASA · outdoor parts</option>
+                <option value="tpu">TPU · flexible parts</option>
+                <option value="pc">PC · high-heat rigid parts</option>
+                <option value="pa">Nylon (PA) · wear-resistant parts</option>
+              </select>
+              <p id="material-guide" class="hint"></p>
+              <p id="material-profile" class="hint" role="status"></p>
+              <a class="hint" href="https://cdn1.bambulab.com/filament/filament-guide/241213/filament-guide-us.pdf" target="_blank" rel="noopener">Compare materials in Bambu’s filament guide ↗</a>
+            </div>
+            <div>
+              <span class="section-label">Overhang limit</span>
+              <div class="limit-scale" role="group" aria-label="Overhang limit">
+                <button type="button" data-for="overhang" data-value="45" style="--risk: #2f9e5b" aria-label="45°, cautious">45°</button>
+                <button type="button" data-for="overhang" data-value="50" style="--risk: #8cbf3f" aria-label="50°">50°</button>
+                <button type="button" data-for="overhang" data-value="55" style="--risk: #f0b323" aria-label="55°, typical">55°</button>
+                <button type="button" data-for="overhang" data-value="60" style="--risk: #f07a24" aria-label="60°">60°</button>
+                <button type="button" data-for="overhang" data-value="65" style="--risk: #e0362c" aria-label="65°, needs tuned cooling">65°</button>
+              </div>
+              <div class="limit-labels" aria-hidden="true"><span>Cautious</span><span>Typical</span><span>Tuned cooling</span></div>
+              <select id="overhang" hidden aria-hidden="true" tabindex="-1">
+                <option>45</option><option>50</option><option selected>55</option><option>60</option><option>65</option>
+              </select>
+              <p class="hint" style="margin-top: .35rem">How far a face can lean before it needs support. Green is safest; red needs a well-tuned printer with strong cooling. Not sure? Keep 55°.</p>
+            </div>
+          </fieldset>
+          <div class="beginner">
+            <strong>New to 3D printing?</strong>
+            <ol>
+              <li><b>Setup</b>: pick a shape and your printer.</li>
+              <li><b>Shape</b> it: sizes are in millimeters.</li>
+              <li>Add a <b>Pattern</b> or <b>Surface</b> texture if you like.</li>
+              <li>Watch the readiness check up top, then <b>Print</b>.</li>
+            </ol>
+          </div>
+          <button type="button" class="next" data-go="shape">Next: Shape →</button>
+        </div>
+
+        <!-- 2 · Shape -->
+        <div class="tab-panel" role="tabpanel" id="panel-shape" aria-labelledby="tab-shape" hidden>
+          <header>
+            <h2>Shape it</h2>
+            <p>Drag a slider to explore, or type an exact size.</p>
+          </header>
+          <fieldset id="stl-edit" class="stack" hidden disabled>
+            <legend class="sr-only">Adjust your STL</legend>
+            <p class="hint" id="stl-edit-empty">Choose an STL under Setup first.</p>
+            <div id="stl-edit-fields" class="stack">
+              <div>
+                <span class="section-label">Size</span>
+                <div class="field-row">
+                  <input type="range" id="stl-scale-range" min="10" max="400" step="1" value="100" aria-label="Scale percent">
+                  <span class="unit-input"><input type="number" id="stl-scale" min="10" max="400" step="1" value="100" aria-label="Scale"><span>%</span></span>
+                </div>
+                <div class="stl-dims">
+                  <label>Width<span class="unit-input"><input type="number" id="stl-w" min="1" step=".1"><span>mm</span></span></label>
+                  <label>Depth<span class="unit-input"><input type="number" id="stl-d" min="1" step=".1"><span>mm</span></span></label>
+                  <label>Height<span class="unit-input"><input type="number" id="stl-h" min="1" step=".1"><span>mm</span></span></label>
+                </div>
+                <label class="toggle-row"><input type="checkbox" id="stl-lock" checked> Keep proportions</label>
+                <p class="hint" id="stl-size">Type the space you have. Untick Keep proportions to stretch one direction only.</p>
+                <button type="button" id="stl-fit">Fit my printer</button>
+              </div>
+              <div>
+                <label class="section-label" for="stl-orientation">Turn it</label>
+                <select id="stl-orientation" aria-describedby="stl-flat-note">
+                  <option value="" selected disabled>Choose an orientation action</option>
+                  <option value="flat">Lay flat for me</option>
+                  <option value="x">Tip forward</option>
+                  <option value="y">Tip sideways</option>
+                  <option value="z">Spin</option>
+                  <option value="mirror" id="stl-mirror-option">Mirror</option>
+                </select>
+                <p class="hint" id="stl-flat-note" role="status">“Lay flat” tries every side down and picks the one with the most bed contact and fewest overhangs.</p>
+              </div>
+              <div>
+                <span class="section-label">Make it yours</span>
+                <div class="idea-box"><textarea id="stl-idea" rows="2" placeholder="Add a hole for a cord, cut a flat bottom, add a hanging loop on the back…"></textarea></div>
+                <div class="stl-next" style="margin-top: .45rem"><button type="button" id="stl-change">Change it</button></div>
+                <p class="hint" id="stl-change-status" role="status">Describe a change and your designer adds or cuts shapes on your model. Lettering isn’t possible yet.</p>
+              </div>
+              <button type="button" class="quiet" id="stl-reset" style="justify-self: start">Undo all changes to the file</button>
+            </div>
+          </fieldset>
+          <fieldset id="tray" class="stack">
+            <legend class="sr-only">Design settings</legend>
+            <div class="part-card" id="parts-field">
+              <label class="toggle-row"><input type="checkbox" id="base-on"> Add a <span id="base-name">stand</span></label>
+              <div id="edit-part-field" hidden>
+                <div class="segmented full" role="group" aria-label="Part to edit">
+                  <button type="button" data-for="edit-part" data-value="main">Edit main</button>
+                  <button type="button" data-for="edit-part" data-value="base">Edit <span class="base-word">stand</span></button>
+                </div>
+                <select id="edit-part" hidden aria-hidden="true" tabindex="-1"><option value="main">Main</option><option value="base">Base</option></select>
+              </div>
+            </div>
+            <div id="main-fields" class="stack">
+              <div id="profile-field">
+                <span class="section-label">Profile</span>
+                <div class="segmented full" role="group" aria-label="Profile">
+                  <button type="button" data-for="shape" data-value="rectangle">Rectangle</button>
+                  <button type="button" data-for="shape" data-value="oval">Rounded oval</button>
+                </div>
+                <select id="shape" hidden aria-hidden="true" tabindex="-1"><option value="rectangle">Rectangle</option><option value="oval">Rounded oval</option></select>
+              </div>
+              <span class="section-label" style="margin: 0 0 -.4rem">Outside size</span>
+              <div class="field"><div class="field-top"><label for="width">Width</label><span class="value-box"><input type="number" id="width" min="15" max="240" step=".1" value="100" required data-range><span class="unit">mm</span></span></div></div>
+              <div class="field"><div class="field-top"><label for="depth" id="depth-label">Depth</label><span class="value-box"><input type="number" id="depth" min="15" max="240" step=".1" value="65" required data-range><span class="unit">mm</span></span></div></div>
+              <div class="field"><div class="field-top"><label for="height" id="height-label">Height</label><span class="value-box"><input type="number" id="height" min="5" max="120" step=".1" value="20" required data-range><span class="unit">mm</span></span></div></div>
+              <span class="section-label" style="margin: .3rem 0 -.4rem">Details</span>
+              <div class="field"><div class="field-top"><label for="wall" id="wall-label">Wall</label><span class="value-box"><input type="number" id="wall" min="1.2" max="4" step=".1" value="2" required data-range><span class="unit">mm</span></span></div></div>
+              <div class="field"><div class="field-top"><label for="contour" id="contour-label">Contour</label><span class="value-box"><input type="number" id="contour" min="0" max="100" step="1" value="0" required data-range><span class="unit">%</span></span></div></div>
+              <output id="contour-value" hidden></output>
+            </div>
+            <div id="base-fields" class="stack" hidden>
+              <p class="hint" id="base-explain">The base is printed as its own part. The main piece sits inside it.</p>
+              <div class="field"><div class="field-top"><label for="base-height">Height</label><span class="value-box"><input type="number" id="base-height" min="6" max="40" step=".5" value="14" required data-range><span class="unit">mm</span></span></div></div>
+              <div class="field"><div class="field-top"><label for="base-gap">Fit gap</label><span class="value-box"><input type="number" id="base-gap" min=".2" max="3" step=".1" value=".6" required data-range><span class="unit">mm</span></span></div></div>
+              <p class="hint">Fit gap is the wiggle room between the parts. 0.4–0.8 mm slides in easily on most printers.</p>
+            </div>
+            <div id="recipe-fields" class="stack" hidden>
+              <div class="recipe-head"><h3 id="recipe-name"></h3><p id="recipe-summary"></p></div>
+              <div id="recipe-params" class="stack"></div>
+              <p class="hint" id="recipe-print"></p>
+              <ul id="recipe-warnings"></ul>
+              <p class="hint" id="recipe-edit-hint">Want a bigger change? Describe it under Setup, like “add a shelf” or “make the holes bigger”.</p>
+            </div>
+          </fieldset>
+          <fieldset id="silhouette-editor" class="stack" hidden>
+            <legend>Edit silhouette</legend>
+            <label>Part <select id="silhouette-part"></select></label>
+            <div class="field-row">
+              <label>View <select id="silhouette-view"><option value="front">Front</option><option value="side">Side</option></select></label>
+              <label class="toggle-row"><input type="checkbox" id="silhouette-link" checked> Link sides</label>
+            </div>
+            <svg id="silhouette-plot" viewBox="0 0 240 165" style="width:100%;touch-action:none;background:var(--page);border-radius:.5rem" role="img" aria-label="Drag width and height handles, or use the fields below"></svg>
+            <p class="hint">Drag either edge, or move it up and down. Turn off Link sides to reshape one edge. The dashed outline shows the original. The 3D view updates when you lift.</p>
+            <div id="silhouette-fields" class="stack"></div>
+            <button type="button" id="silhouette-reset">Reset this part’s silhouette</button>
+          </fieldset>
+          <button type="button" class="next" data-go="pattern">Next: Pattern →</button>
+        </div>
+
+        <!-- 3 · Pattern -->
+        <div class="tab-panel" role="tabpanel" id="panel-pattern" aria-labelledby="tab-pattern" hidden>
+          <header>
+            <h2>Add a pattern</h2>
+            <p>Add raised details or cut openings through a shell.</p>
+          </header>
+          <p class="hint style-note" hidden></p>
+          <div class="ask-finish stack" data-kind="pattern" hidden>
+            <div class="chips" role="group" aria-label="Ask the designer for a pattern">
+              <button type="button" data-ask="vertical ribs">Ribs</button>
+              <button type="button" data-ask="a gentle twist">Twist</button>
+              <button type="button" data-ask="soft waves">Waves</button>
+              <button type="button" data-ask="a raised diamond pattern">Diamond</button>
+            </div>
+            <p class="hint ask-status" role="status"></p>
+          </div>
+          <fieldset id="pattern-set" class="stack">
+            <legend class="sr-only">Pattern</legend>
+            <div class="chips" role="group" aria-label="Pattern style">
+              <button type="button" data-for="pattern" data-value="none">None</button>
+              <button type="button" data-for="pattern" data-value="ribs">Ribs</button>
+              <button type="button" data-for="pattern" data-value="twist">Twist</button>
+              <button type="button" data-for="pattern" data-value="waves">Waves</button>
+              <button type="button" data-for="pattern" data-value="diamond">Diamond</button>
+            </div>
+            <select id="pattern" hidden aria-hidden="true" tabindex="-1">
+              <option value="none">None</option><option value="ribs">Ribs</option><option value="twist">Twist</option><option value="waves">Waves</option><option value="diamond">Diamond</option>
+            </select>
+            <div id="pattern-fields" class="stack">
+              <div class="field"><div class="field-top"><label for="count">Repeats</label><span class="value-box"><input type="number" id="count" min="3" max="48" step="1" value="12" required data-range><span class="unit">×</span></span></div></div>
+              <div class="field"><div class="field-top"><label for="relief">Depth</label><span class="value-box"><input type="number" id="relief" min="0" max="4" step=".1" value="1.5" required data-range><span class="unit">mm</span></span></div></div>
+              <div class="field" id="twist-field"><div class="field-top"><label for="twist">Twist</label><span class="value-box"><input type="number" id="twist" min="0" max="360" step="5" value="90" required data-range><span class="unit">°</span></span></div></div>
+            </div>
+            <p class="hint">Waves and diamonds lean outward, so watch the overhang check. Ribs and gentle twists print without supports.</p>
+          </fieldset>
+          <fieldset id="open-lattice" class="stack">
+            <legend class="section-label">Open lattice</legend>
+            <p id="lattice-note" class="hint"></p>
+            <label id="lattice-part-label" hidden>Part <select id="lattice-part"></select></label>
+            <label class="toggle-row"><input type="checkbox" id="lattice-on"> Cut diamond openings</label>
+            <div id="lattice-fields" class="dimensions" hidden>
+              <label>Holes around<input id="lattice-count" type="number" min="6" max="40" step="1" value="18"></label>
+              <label>Strand (mm)<input id="lattice-strand" type="number" min="1.6" max="5" step=".1" value="2"></label>
+              <label>Border (mm)<input id="lattice-border" type="number" min="3" max="35" step="1" value="7"></label>
+            </div>
+          </fieldset>
+          <button type="button" class="next" data-go="surface">Next: Surface →</button>
+        </div>
+
+        <!-- 4 · Surface -->
+        <div class="tab-panel" role="tabpanel" id="panel-surface" aria-labelledby="tab-surface" hidden>
+          <header>
+            <h2>Surface finish</h2>
+            <p>Choose a finish for the model’s surface.</p>
+          </header>
+          <p class="hint style-note" hidden></p>
+          <div class="ask-finish stack" data-kind="surface" hidden>
+            <div class="chips" role="group" aria-label="Ask the designer for a finish">
+              <button type="button" data-ask="a smooth finish">Smooth</button>
+              <button type="button" data-ask="fine horizontal ridges">Ridged</button>
+              <button type="button" data-ask="a knurled grip texture">Knurled</button>
+              <button type="button" data-ask="flat faceted panels">Faceted</button>
+            </div>
+            <p class="hint ask-status" role="status"></p>
+          </div>
+          <fieldset id="surface-set" class="stack">
+            <legend class="sr-only">Surface</legend>
+            <div class="finish-grid" role="group" aria-label="Surface texture">
+              <button type="button" data-for="surface" data-value="smooth"><span aria-hidden="true"></span>Smooth</button>
+              <button type="button" data-for="surface" data-value="ridged"><span aria-hidden="true"></span>Ridged</button>
+              <button type="button" data-for="surface" data-value="knurled"><span aria-hidden="true"></span>Knurled</button>
+              <button type="button" data-for="surface" data-value="faceted"><span aria-hidden="true"></span>Faceted</button>
+            </div>
+            <select id="surface" hidden aria-hidden="true" tabindex="-1">
+              <option value="smooth">Smooth</option><option value="ridged">Ridged</option><option value="knurled">Knurled</option><option value="faceted">Faceted</option>
+            </select>
+            <div class="field" id="strength-field"><div class="field-top"><label for="strength" id="strength-label">Strength</label><span class="value-box"><input type="number" id="strength" min="0" max="100" step="1" value="50" required data-range><span class="unit">%</span></span></div></div>
+            <p class="hint">Texture can increase print time. Review the layers in your slicer.</p>
+          </fieldset>
+          <button type="button" class="next" data-go="print">Next: Print →</button>
+        </div>
+
+        <!-- 5 · Print -->
+        <div class="tab-panel" role="tabpanel" id="panel-print" aria-labelledby="tab-print" hidden>
+          <header>
+            <h2>Print it</h2>
+            <p id="mode-note"></p>
+          </header>
+          <fieldset id="slice-controls" hidden disabled>
+            <legend class="section-label">Estimate on this Mac</legend>
+            <label>Time budget (minutes)<input type="number" id="minutes" min="1" max="4320" step="1" value="60" required></label>
+            <label><input type="checkbox" id="supports"> Enable supports</label>
+            <label><input type="checkbox" id="shell"> Hollow-shell settings (3 walls, 0% infill)</label>
+            <p class="hint">Hollow-shell settings suit models made to print without infill, such as vases. The estimate covers every part, using the process Bambu Studio has picked.</p>
+            <button type="submit" class="primary" id="slice-button" style="justify-self: start">Slice and estimate</button>
+          </fieldset>
+          <section id="result" aria-live="polite"></section>
+          <div class="send-card" id="studio-card" hidden>
+            <strong id="studio-title">Open in Bambu Studio</strong>
+            <p class="hint" id="studio-note">Opens every part in Bambu Studio on this Mac, ready to slice and send to your printer.</p>
+            <button type="button" class="primary" id="open-studio" style="justify-self: start">Open in Bambu Studio</button>
+            <p class="hint" id="studio-status" role="status"></p>
+          </div>
+          <div class="send-card" id="phone-card" hidden>
+            <strong>Use it on your phone</strong>
+            <div id="phone-on" hidden>
+              <p class="hint">On a phone on the same Wi-Fi, open this link. Describing, voice and photos work there too: this Mac does the designing with your Claude or Codex sign-in, and finished designs can open in Bambu Studio here. Keep this Mac awake with Print Lab open.</p>
+              <p class="lan-url" id="lan-url"></p>
+              <button type="button" id="copy-lan" style="justify-self: start">Copy link</button>
+            </div>
+            <p class="hint" id="phone-off">Close this window and open <b>Open Print Lab on Wi-Fi.command</b> instead. It shows a link for phones on the same Wi-Fi. Your phone then designs with this Mac’s Claude or Codex sign-in.</p>
+          </div>
+          <div class="send-card" id="handy-card">
+            <strong>Print from your phone with Bambu Handy</strong>
+            <ol class="hint" style="margin: 0; padding-left: 1.1rem">
+              <li>Tap <b>Download STL</b> at the top.</li>
+              <li>Upload the file to MakerWorld and keep it private.</li>
+              <li>Open Bambu Handy, find it under your models, and print. MakerWorld slices it for your printer.</li>
+            </ol>
+            <p class="hint">Bambu Handy can't open an STL on its own, so MakerWorld does the slicing step.</p>
+          </div>
+          <div class="beginner">
+            <strong>From STL to print</strong>
+            <ol>
+              <li>Click <b>Download</b> at the top. With a base, you get one file per part.</li>
+              <li>Open it in your slicer: Bambu Studio, PrusaSlicer, Cura, or your printer's own app.</li>
+              <li>PLA and 0.2 mm layers are a good starting point for many indoor prints.</li>
+              <li>Slice, then scrub the layer preview to look for gaps or sagging.</li>
+              <li>Send it to the printer and watch the first layer go down.</li>
+            </ol>
+          </div>
+          <details>
+            <summary>What's an overhang?</summary>
+            <p>Printers build in layers from the bottom up. A face that leans out too far has little underneath to rest on, so the plastic can droop. Lower the Contour or pattern depth, or turn on supports in your slicer.</p>
+          </details>
+          <details>
+            <summary>What's bed contact?</summary>
+            <p>The flat area touching the print bed. More contact means the print grips better and is less likely to pop off halfway through.</p>
+          </details>
+        </div>
+      </form>
+    </section>
+
+    <figure class="stage">
+      <button type="button" id="buddies-toggle" class="quiet" aria-label="Toggle Buddies" title="Toggle Buddies" aria-pressed="true" style="position:absolute;top:.55rem;left:.55rem;z-index:3"><span aria-hidden="true">☺</span></button>
+      <canvas id="model" tabindex="0" aria-label="3D model preview. Use the arrow keys to rotate, and plus and minus to zoom."></canvas>
+      <div class="cad-draft" id="cad-draft" role="figure" aria-labelledby="cad-draft-caption" hidden>
+        <img id="progress-render" alt="The latest draft of your model">
+        <p id="cad-draft-caption">CAD draft · Editable model loads when the design finishes</p>
+      </div>
+      <div class="segmented part-bar" id="part-bar" role="group" aria-label="Parts in view" hidden>
+        <button type="button" data-for="view-part" data-value="assembled">Assembled</button>
+        <button type="button" data-for="view-part" data-value="main">Main</button>
+        <button type="button" data-for="view-part" data-value="base" class="base-word-cap">Stand</button>
+      </div>
+      <div class="segmented part-bar" id="recipe-bar" role="group" aria-label="Parts in view" hidden></div>
+      <select id="view-part" hidden aria-hidden="true" tabindex="-1"><option value="assembled">Assembled</option><option value="main">Main</option><option value="base">Base</option></select>
+      <p id="preview-status" aria-live="polite"></p>
+      <div class="overhang-legend" id="overhang-legend" role="group" aria-label="Overhang highlights" hidden>
+        <span class="key" id="overhang-near-key"><span class="swatch near" aria-hidden="true"></span>Near overhang limit</span>
+        <span class="key" id="overhang-past-key"><span class="swatch stripes" aria-hidden="true"></span>Overhangs above <b id="overhang-limit-label">55°</b></span>
+        <button type="button" class="quiet" id="overhang-look">View underside</button>
+        <button type="button" class="quiet" id="overhang-fix" hidden>Check readiness</button>
+        <button type="button" class="quiet" id="overhang-toggle" aria-pressed="true">Hide highlights</button>
+      </div>
+      <div class="segmented render-mode" role="group" aria-label="View style">
+        <button type="button" data-render="studio" aria-pressed="true" title="Shaded solid">Studio</button>
+        <button type="button" data-render="mesh" aria-pressed="false" title="Show the triangle mesh">Mesh</button>
+      </div>
+      <div class="viewbar" role="toolbar" aria-label="Preview tools">
+        <button type="button" id="undo" title="Undo (⌘Z)" aria-label="Undo">↶</button>
+        <button type="button" id="redo" title="Redo (⇧⌘Z)" aria-label="Redo">↷</button>
+        <span class="sep"></span>
+        <button type="button" id="reset-view">Reset<span class="long"> view</span></button>
+        <button type="button" id="randomize">Surprise<span class="long"> me</span></button>
+        <span class="sep"></span>
+        <button type="button" id="color-button" popovertarget="color-pop" aria-label="Preview color"><span class="color-dot" id="color-dot"></span><span class="long">Color</span></button>
+        
+      </div>
+      <figcaption class="orbit-hint">Drag to rotate · Scroll to zoom</figcaption>
+    </figure>
+
+    
+    <aside class="buddy" id="buddy" aria-live="polite">
+      <img class="buddy-face" id="buddy-face" src="assets/buddies/nozzle-buddy.png" width="256" height="256" alt="">
+      <div class="bubble" id="bubble" data-who="claude">
+        <strong id="buddy-name">Claude</strong>
+        <p id="buddy-text"></p>
+        <div class="bubble-actions">
+          <button type="button" class="quiet" id="buddy-next">Another tip</button>
+          <button type="button" class="quiet" id="buddy-hide">Hide</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div popover id="ready-pop" aria-labelledby="ready-title">
+  <h3 id="ready-title">Print readiness</h3>
+  <p id="ready-summary"></p>
+  <ul class="ready-list" id="ready-checks" aria-live="polite"></ul>
+  <div class="pop-actions">
+    <span class="hint">Your slicer's preview has the final say.</span>
+    <button type="button" class="quiet" id="change-printer">Change printer</button>
+  </div>
+</div>
+
+<div popover id="color-pop" aria-label="Preview color">
+  <span class="section-label">Preview color</span>
+  <div class="picker" id="picker">
+    <div class="sv" id="sv" role="slider" tabindex="0" aria-label="Shade: saturation and brightness" aria-valuetext="">
+      <span class="sv-thumb" id="sv-thumb"></span>
+    </div>
+    <input class="hue" id="hue" type="range" min="0" max="359" step="1" value="328" aria-label="Hue">
+    <div class="picker-row">
+      <span class="picker-chip" id="picker-chip"></span>
+      <label class="hex-field" for="color-hex"><span>Hex</span><span class="hash">#</span><input id="color-hex" type="text" inputmode="text" maxlength="7" spellcheck="false" autocomplete="off" value="f25aab" aria-describedby="color-hex-note"></label>
+      <label class="system-picker" title="Open your system color picker"><input type="color" id="color" value="#f25aab" aria-label="System color picker"><span aria-hidden="true">⋯</span></label>
+    </div>
+    <p id="color-hex-note" class="hint hex-note" role="status"></p>
+  </div>
+  <span class="section-label palette-label">Filament palette</span>
+  <div class="swatches" id="swatches"></div>
+  <div id="recent-wrap" hidden>
+    <span class="section-label palette-label">Recent</span>
+    <div class="swatches" id="recent"></div>
+  </div>
+  <p class="hint" style="margin-top: .5rem; max-width: 15rem">Preview only. The real color comes from your filament.</p>
+</div>
+
+<dialog id="design-dialog">
+  <form method="dialog">
+    <h2 id="dialog-title">Save design</h2>
+    <label id="name-field">Design name<input type="text" id="saved-name" maxlength="60"></label>
+    <label id="list-field" hidden>Saved designs<select id="saved-list"></select></label>
+    <div class="actions">
+      <button value="cancel">Cancel</button>
+      <button value="confirm" class="primary" id="dialog-confirm">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="printers.js"></script>
+<script src="preview.js"></script>
+<script src="recipe.js"></script>
+<script>
+const byId = id => document.getElementById(id);
+const form = byId('slice');
+const result = byId('result');
+const button = byId('slice-button');
+const store = {
+  get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch {} },
+};
+const designMode = () => new FormData(form).get('source') === 'tray';
+const isHook = () => byId('family').value === 'hook';
+const isRecipe = () => byId('family').value === 'custom';
+const partsOn = () => designMode() && !isHook() && !isRecipe() && byId('base-on').checked;
+/* A recipe design (pegboard, phone stand, anything Claude designs): see recipe.js */
+let activeRecipe = null;
+let recipeValues = {};
+let recipeView = 'all';
+
+/* ---------- Theme: Auto / Light / Dark ---------- */
+function applyTheme(choice) {
+  if (choice === 'light' || choice === 'dark') document.documentElement.dataset.theme = choice;
+  else delete document.documentElement.dataset.theme;
+  document.querySelectorAll('[data-theme-choice]').forEach(item => {
+    item.setAttribute('aria-pressed', String(item.dataset.themeChoice === (choice || 'system')));
+  });
+}
+const askedTheme = new URLSearchParams(location.search).get('theme');
+applyTheme(askedTheme === 'light' || askedTheme === 'dark' ? askedTheme : store.get('print-lab.theme') || 'system');
+document.querySelectorAll('[data-theme-choice]').forEach(item => item.addEventListener('click', () => {
+  store.set('print-lab.theme', item.dataset.themeChoice);
+  applyTheme(item.dataset.themeChoice);
+}));
+
+/* ---------- Top bar: mobile menu, pinned height ---------- */
+byId('more-toggle').addEventListener('click', () => {
+  const menu = byId('project-menu');
+  const open = !menu.hasAttribute('data-open');
+  menu.toggleAttribute('data-open', open);
+  byId('more-toggle').setAttribute('aria-expanded', String(open));
+});
+new ResizeObserver(() => {
+  const sticky = getComputedStyle(byId('topbar')).position === 'sticky';
+  document.documentElement.style.setProperty('--bar-h', sticky ? byId('topbar').offsetHeight + 'px' : '0px');
+}).observe(byId('topbar'));
+
+/* ---------- Popovers anchored to their buttons ---------- */
+function anchor(pop, trigger, above) {
+  pop.addEventListener('toggle', event => {
+    if (event.newState !== 'open') return;
+    const rect = trigger.getBoundingClientRect();
+    const width = pop.offsetWidth;
+    const left = Math.max(12, Math.min(innerWidth - width - 12, above ? rect.left + rect.width / 2 - width / 2 : rect.right - width));
+    pop.style.left = left + 'px';
+    pop.style.top = (above ? Math.max(12, rect.top - pop.offsetHeight - 10) : rect.bottom + 8) + 'px';
+  });
+}
+anchor(byId('ready-pop'), byId('ready-pill'), false);
+anchor(byId('color-pop'), byId('color-button'), true);
+
+/* ---------- Step tabs ---------- */
+const tabNames = ['setup', 'shape', 'pattern', 'surface', 'print'];
+function showTab(name, focus = false) {
+  for (const key of tabNames) {
+    const active = key === name;
+    const tab = byId('tab-' + key);
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+    byId('panel-' + key).hidden = !active;
+    if (active && focus) tab.focus();
+  }
+  form.scrollTop = 0;
+}
+tabNames.forEach((key, index) => {
+  const tab = byId('tab-' + key);
+  tab.addEventListener('click', () => showTab(key));
+  tab.addEventListener('keydown', event => {
+    const step = {ArrowRight: 1, ArrowLeft: -1}[event.key];
+    if (step) showTab(tabNames[(index + step + tabNames.length) % tabNames.length], true);
+  });
+});
+document.querySelectorAll('[data-go]').forEach(item => item.addEventListener('click', () => {
+  showTab(item.dataset.go);
+  if (matchMedia('(max-width: 820px)').matches) {
+    const top = byId('tab-' + item.dataset.go).closest('.panel').getBoundingClientRect().top + scrollY;
+    scrollTo({top: top - byId('topbar').offsetHeight - byId('model').offsetHeight - 8});
+  }
+}));
+byId('change-printer').addEventListener('click', () => {
+  byId('ready-pop').hidePopover();
+  showTab('setup');
+  byId('printer').focus();
+});
+
+let revision = 0;
+let downloaded = false;
+function invalidateEstimate() {
+  revision++;
+  downloaded = false;
+  if (result.textContent) result.textContent = 'Settings changed. Slice again for the current estimate.';
+}
+const local = document.documentElement.dataset.local === 'true';
+const printers = new Map(printerCatalog.map(printer => [printer.id, printer]));
+const printerSelect = byId('printer');
+const printerGroups = new Map();
+for (const printer of printerCatalog) {
+  if (!printerGroups.has(printer.brand)) {
+    const group = document.createElement('optgroup');
+    group.label = printer.brand;
+    printerGroups.set(printer.brand, group);
+    printerSelect.insertBefore(group, printerSelect.querySelector('[value=custom]'));
+  }
+  const option = new Option(printer.name + (printer.slice ? '' : ' · fit check only'), printer.id);
+  printerGroups.get(printer.brand).append(option);
+}
+if (printers.has('p2s')) printerSelect.value = 'p2s';
+else if (printerCatalog.length) printerSelect.value = printerCatalog[0].id;
+
+let geometry = null;      // main part (or uploaded STL)
+let parts = [];           // [{name, file, vertices, geometry}]
+let checkState = {fits: null, flat: null, steep: null};
+
+const materialGuide = {
+  pla: 'Start here for models, organizers, and prototypes. Keep it away from high heat.',
+  petg: 'Try it for practical parts that see moisture or need some flex, like a bathroom holder. Dry it if it strings.',
+  abs: 'Useful for heat-tolerant enclosures and prototype housings. Follow the maker’s enclosure and ventilation guidance.',
+  asa: 'Choose it for sun-exposed parts like garden clips. Follow the maker’s enclosure and ventilation guidance.',
+  tpu: 'Use it for soft feet, grips, and bumpers. Check the filament’s feed path and AMS compatibility.',
+  pc: 'For stiff parts that see higher heat. Check your printer’s temperature limits and keep the filament dry.',
+  pa: 'Nylon suits wear parts such as guides and bushings. Dry it before printing and check the grade’s printer requirements.',
+};
+const selectedMaterial = () => byId('material').value;
+const localMaterialAvailable = () => printers.get(byId('printer').value)?.materials?.includes(selectedMaterial()) === true;
+function describeMaterial() {
+  byId('material-guide').textContent = materialGuide[selectedMaterial()];
+  byId('material-profile').textContent = localMaterialAvailable()
+    ? 'Matching slicer preset available · verify spool and hardware requirements.'
+    : 'No matching preset for this printer. You can still check fit and export the STL.';
+}
+
+function pickPrinter() {
+  const custom = byId('printer').value === 'custom';
+  byId('custom-bed').hidden = byId('custom-bed').disabled = !custom;
+  const fitOnly = custom || !printers.get(byId('printer').value)?.slice || !localMaterialAvailable();
+  describeMaterial();
+  byId('slice-controls').hidden = byId('slice-controls').disabled = !local || fitOnly;
+  byId('mode-note').textContent = custom
+    ? 'Custom printer: download the STL and slice it in your printer’s slicer.'
+    : fitOnly ? 'For this printer, download the STL and slice it in your printer’s slicer.'
+      : local ? 'Bambu Studio · 0.4 mm nozzle. Estimate print time for your selected material.'
+      : 'Download the STL and slice it. Print-time estimates run in the Mac edition with Bambu Studio.';
+}
+const overhangLimit = () => Number(byId('overhang').value) || 55;
+function bedVolume() {
+  return printers.get(byId('printer').value)?.volume || ['bed-x', 'bed-y', 'bed-z'].map(id => byId(id).valueAsNumber);
+}
+
+/* One-tap fixes for readiness problems, matched to what's on screen. */
+function applyFix(change) {
+  change();
+  invalidateEstimate();
+  refreshPreview();
+}
+// Choosing supports counts as handling overhangs, so the readiness check stops asking.
+let supportsPlanned = false;
+function setSupportsPlanned(on) {
+  supportsPlanned = on;
+  if (byId('supports').checked !== on) byId('supports').checked = on;
+  invalidateEstimate();
+  readiness();
+}
+byId('supports').addEventListener('change', () => setSupportsPlanned(byId('supports').checked));
+function supportsFix() {
+  // Supports are made by the slicer, not Print Lab: this button explains where to switch them on,
+  // and ticks Print Lab's own Supports box so the Mac estimate includes them.
+  return {slicer: true, label: 'Print it with supports', title: 'Supports are snap-off scaffolding your slicer adds under the red faces.',
+    run: () => setSupportsPlanned(true)};
+}
+function silhouetteRepair(part) {
+  if (!part?.original || !shapeChanged(part.key)) return null;
+  const original = inspectGeometry(part.original, overhangLimit());
+  const before = part.geometry.overhangArea;
+  const after = original.overhangArea;
+  if (before - after < 2) return null;
+
+  return {label: 'Compare with original silhouette', run: button => {
+    const comparison = document.createElement('div');
+    comparison.className = 'fix-note';
+    const stats = document.createElement('p');
+    const size = original.dimensions.map(value => Number(value.toFixed(1))).join(' × ');
+    stats.textContent = 'Steep overhang area: ' + Math.round(before) + ' → ' + Math.round(after)
+      + ' mm². Restored size: ' + size + ' mm. The size controls and edits on other parts stay as selected.';
+    const restore = document.createElement('button');
+    restore.type = 'button';
+    restore.textContent = 'Restore this silhouette';
+    restore.addEventListener('click', () => {
+      delete silhouettesByPart[part.key];
+      updateSilhouette();
+    });
+    comparison.append(stats, restore);
+    button.replaceWith(comparison);
+    restore.focus();
+  }};
+}
+function fixesFor(problem, part) {
+  const stl = !designMode(), recipe = !stl && isRecipe();
+  const fixes = [];
+  if (problem === 'size') {
+    if (stl) fixes.push({label: 'Shrink to fit', run: () => byId('stl-fit').click()});
+    else fixes.push({label: 'Make it smaller under Shape', run: () => { byId('ready-pop').hidePopover?.(); showTab('shape'); }});
+    fixes.push({slicer: true, label: 'How to split it', run: button => {
+      const note = document.createElement('p');
+      note.className = 'fix-note';
+      note.textContent = 'In Bambu Studio, select the model and press C (Cut) to split it into pieces that fit, then glue them after printing.';
+      button.replaceWith(note);
+    }});
+    return fixes;
+  }
+  if (problem === 'flat') {
+    if (stl) fixes.push({label: 'Lay flat for me', run: layStlFlat});
+    fixes.push({slicer: true, label: 'How to add a brim', run: button => {
+      const note = document.createElement('p');
+      note.className = 'fix-note';
+      note.textContent = 'In Bambu Studio: Others → Brim type → “Outer brim only”. It’s a thin skirt that helps it grip the bed; peel it off after.';
+      button.replaceWith(note);
+    }});
+    return fixes;
+  }
+  // Overhangs
+  const repair = silhouetteRepair(part);
+  if (repair) fixes.push(repair);
+  if (stl && stlFlatDone) {
+    fixes.push({label: 'Every side down still has overhangs, so this shape needs supports. That’s normal for round or flared shapes.'});
+  } else if (stl) {
+    fixes.push({label: 'Lay flat for me', title: 'Tries every side down and keeps the one with the fewest overhangs.', run: layStlFlat});
+    fixes.push({label: 'Turn it myself', run: () => { byId('ready-pop').hidePopover?.(); showTab('shape'); }});
+  } else if (recipe) {
+    if (server.ai) fixes.push({label: 'Ask ' + designerName(chosenDesigner()) + ' to fix it', run: () => {
+      byId('ready-pop').hidePopover?.();
+      showTab('setup');
+      byId('idea').value = 'Change it so it prints without supports: no faces leaning past ' + overhangLimit() + '° from vertical. Keep the silhouette as close as possible. Preserve all mating features, connector dimensions, and clearances.';
+      fitIdea();
+      describe();
+    }});
+  } else if (!isHook()) {
+    if (['waves', 'diamond'].includes(byId('pattern').value)) {
+      fixes.push({label: 'Use ribs instead', title: 'Ribs run straight up, so they print without support.', run: () => applyFix(() => { byId('pattern').value = 'ribs'; })});
+    }
+    const contour = Number(byId('contour').value);
+    if (contour > 20) {
+      fixes.push({label: 'Lower the contour', title: 'Makes the sides lean out less.', run: () => applyFix(() => { byId('contour').value = Math.max(0, contour - 25); showContour(); })});
+    }
+  }
+  fixes.push(supportsFix());
+  if (overhangLimit() < 65) fixes.push({label: 'If your printer handles steeper overhangs well, raise the overhang limit under Setup.'});
+  return fixes;
+}
+/* What to tell the designer when a part comes out in loose pieces. */
+function piecesFeedback(part) {
+  const boxes = part.pieceBoxes.map((box, i) => `piece ${i + 1}: x ${box.min[0]} to ${box.max[0]}, y ${box.min[1]} to ${box.max[1]}, z ${box.min[2]} to ${box.max[2]}`).join('; ');
+  return `In part "${part.name}", the shapes don't all join: it builds as ${part.pieces} separate pieces (${boxes}), `
+    + `and ${part.floating} of them float above the bed. Every shape in a part must overlap the shapes it attaches to by at `
+    + `least 1 mm. Rebuild it as one connected object that sits flat on Z = 0, keep the same idea, look and sizes.`;
+}
+function readiness() {
+  const checks = byId('ready-checks');
+  checks.replaceChildren();
+  const states = [];
+  checkState = {fits: null, flat: null, steep: null};
+  function check(state, title, detail, fixes = []) {
+    states.push(state);
+    const item = document.createElement('li');
+    item.dataset.state = state;
+    const heading = document.createElement('strong');
+    heading.textContent = title + ' ';
+    item.append(heading, detail);
+    if (fixes.length && (state !== 'pass' || fixes.some(fix => fix.always))) {
+      const how = document.createElement('div');
+      how.className = 'fixes';
+      const here = fixes.filter(fix => fix.run && !fix.slicer && !fix.always);
+      const groups = [[here, 'Model options'], [fixes.filter(fix => fix.slicer), 'Slicer options'],
+        [fixes.filter(fix => !fix.run && !fix.slicer), ''], [fixes.filter(fix => fix.always), '']];
+      for (const [list, title] of groups) {
+        if (!list.length) continue;
+        if (title) {
+          const label = document.createElement('span');
+          label.textContent = title;
+          how.append(label);
+        }
+        for (const fix of list) {
+          if (!fix.run) {
+            const note = document.createElement('p');
+            note.textContent = fix.label;
+            how.append(note);
+            continue;
+          }
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = fix.label;
+          if (fix.title) button.title = fix.title;
+          button.addEventListener('click', () => fix.run(button));
+          how.append(button);
+        }
+      }
+      item.append(how);
+    }
+    checks.append(item);
+  }
+  const bed = bedVolume();
+  const printerName = byId('printer').value === 'custom' ? 'Custom printer' : byId('printer').selectedOptions[0]?.text.replace(' · fit check only', '');
+  byId('ready-summary').textContent = printerName + ' · ' + (bed.every(Number.isFinite) ? bed.join(' × ') + ' mm bed' : 'bed size needed')
+    + ' · ' + byId('material').value.toUpperCase() + ' · ' + overhangLimit() + '° limit';
+  if (!geometry) {
+    check('review', 'Waiting for a model.', '');
+  } else {
+    const many = parts.length > 1;
+    const validBed = !bed.some(value => !Number.isFinite(value) || value < 20 || value > 2000);
+    if (!validBed) check('review', 'Build volume needed.', 'Enter valid X, Y, and Z sizes in Setup.');
+    checkState = {fits: validBed ? true : null, flat: true, steep: false};
+    if (many && onCadDesign()) {
+      const scope = recipeScope(activeRecipe, recipeValues);
+      const resized = activeRecipe.params.some(param => Math.abs(scope[param.key] - param.value) > 0.001);
+      if (resized || parts.some(part => shapeChanged(part.key))) {
+        check('review', 'Check the fit between parts.',
+          'Resizing or reshaping can change mating surfaces and clearance. Test the connection before printing the full assembly.');
+      }
+    }
+    for (const part of parts) {
+      const prefix = many ? part.name + ': ' : '';
+      const g = part.geometry;
+      if (validBed) {
+        const fits = g.dimensions.every((length, axis) => length <= bed[axis] + .005);
+        if (!fits) checkState.fits = false;
+        check(fits ? 'pass' : 'fail', prefix + (fits ? 'Fits your printer.' : 'Too big for your printer.'),
+          g.dimensions.map(value => Math.round(value)).join(' × ') + ' mm.', fixesFor('size'));
+      }
+      if (part.floating) {
+        check('fail', prefix + 'Loose piece in mid-air.', part.floating === 1
+          ? 'One piece doesn’t touch the rest of the model or the bed, so it would print as spaghetti.'
+          : part.floating + ' pieces don’t touch the rest of the model or the bed, so they would print as spaghetti.',
+          server.ai ? [{label: 'Ask ' + designerName(chosenDesigner()) + ' to join it up', run: () => {
+            byId('ready-pop').hidePopover?.();
+            askClaude(piecesFeedback(part));
+          }}] : []);
+      } else if (part.pieces > 1) {
+        check('pass', prefix + 'Prints as ' + part.pieces + ' separate pieces.', 'They all sit on the bed. Make sure that’s intended.');
+      }
+      const flat = g.bedArea >= 4;
+      if (!flat) checkState.flat = false;
+      const overhangs = g.overhangArea >= 2;
+      const steep = overhangs && !supportsPlanned;
+      if (steep) checkState.steep = true;
+      check(flat ? 'pass' : 'review', prefix + (flat ? 'Sits flat on the bed.' : 'Little bed contact.'),
+        flat ? '' : 'Only a small area touches the bed, so it may come loose while printing.', fixesFor('flat'));
+      if (overhangs && supportsPlanned) {
+        check('pass', prefix + 'Overhangs will get supports.',
+          'Remember to switch them on when you slice: in Bambu Studio, Support → “Enable support”, type “tree(auto)”.',
+          [{always: true, label: 'I won’t use supports', run: () => setSupportsPlanned(false)}]);
+        continue;
+      }
+      check(steep ? 'review' : 'pass', prefix + (steep ? 'Some overhangs.' : 'No steep overhangs.'),
+        steep ? 'Faces lean past ' + overhangLimit() + '° and may sag without support. They’re striped red on the model; amber faces are close to the limit.' : 'Checked at ' + overhangLimit() + '°.',
+        fixesFor('overhang', part));
+    }
+  }
+  const pill = byId('ready-pill');
+  const fails = states.filter(state => state === 'fail').length;
+  const reviews = states.filter(state => state === 'review').length;
+  pill.dataset.state = !geometry ? 'review' : fails ? 'fail' : reviews ? 'review' : 'pass';
+  pill.textContent = !geometry ? 'No model yet' : fails ? 'Fix before printing' : reviews ? reviews + ' to review' : 'Print ready';
+  updateBuddy();
+}
+
+byId('printer').addEventListener('change', () => {
+  invalidateEstimate();
+  pickPrinter();
+  readiness();
+});
+byId('custom-bed').addEventListener('input', readiness);
+pickPrinter();
+function pickSource() {
+  const useTray = designMode();
+  const hasFile = Boolean(byId('file').files[0]);
+  byId('tray').hidden = byId('tray').disabled = !useTray;
+  byId('design-start').hidden = byId('design-start').disabled = !useTray;
+  byId('upload').hidden = byId('upload').disabled = useTray;
+  byId('stl-edit').hidden = byId('stl-edit').disabled = useTray;
+  byId('stl-edit-fields').hidden = !hasFile;
+  byId('stl-edit-empty').hidden = hasFile;
+  byId('stl-next').hidden = useTray || !hasFile;
+  byId('panel-shape').querySelector('header h2').textContent = useTray ? 'Shape it' : 'Adjust your model';
+  byId('panel-shape').querySelector('header p').textContent = useTray
+    ? 'Drag a slider to explore, or type an exact size.' : 'Resize it or turn it so it prints well. The original file isn’t changed.';
+}
+
+/* ---------- Uploaded STL: resize, turn, mirror, lay flat ---------- */
+let designing = false; // true while Claude or Codex is working on a design
+const STL_IDENTITY = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+// size: stretch along the bed's X, Y and Z after turning (1 = original size).
+let stlEdit = {size: [1, 1, 1], turn: STL_IDENTITY.slice(), mirror: false};
+let stlRaw = {file: null, vertices: null};
+let stlFlatDone = false; // true while the model sits on the side Lay flat picked
+const stlEdited = () => stlEdit.size.some(value => Math.abs(value - 1) > 1e-6) || stlEdit.mirror || stlEdit.turn.some((value, i) => value !== STL_IDENTITY[i]);
+const multiply = (a, b) => [0, 1, 2].flatMap(r => [0, 1, 2].map(c => a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]));
+const TURNS = {x: [1, 0, 0, 0, 0, -1, 0, 1, 0], y: [0, 0, 1, 0, 1, 0, -1, 0, 0], z: [0, -1, 0, 1, 0, 0, 0, 0, 1]};
+// A turn moves the stretch with the model, so a stretched width stays the model's width.
+const turnSize = (turn, size) => [0, 1, 2].map(r => [0, 1, 2].reduce((sum, c) => sum + Math.abs(turn[r * 3 + c]) * size[c], 0));
+function transformStl(raw, turn, size, mirror) {
+  const m = mirror ? multiply(turn, [-1, 0, 0, 0, 1, 0, 0, 0, 1]) : turn;
+  const out = new Float32Array(raw.length);
+  for (let i = 0; i < raw.length; i += 3) {
+    const x = raw[i], y = raw[i + 1], z = raw[i + 2];
+    out[i] = (m[0] * x + m[1] * y + m[2] * z) * size[0];
+    out[i + 1] = (m[3] * x + m[4] * y + m[5] * z) * size[1];
+    out[i + 2] = (m[6] * x + m[7] * y + m[8] * z) * size[2];
+  }
+  if (mirror) {
+    // A mirror flips the triangles inside out; swap two corners so they face outward again.
+    for (let t = 0; t < out.length; t += 9) {
+      for (let a = 0; a < 3; a++) { const swap = out[t + 3 + a]; out[t + 3 + a] = out[t + 6 + a]; out[t + 6 + a] = swap; }
+    }
+  }
+  return restOnBed(out);
+}
+async function stlVerticesFor(file) {
+  if (stlRaw.file !== file) stlRaw = {file, vertices: stlVertices(await file.arrayBuffer())};
+  return stlEdited() ? transformStl(stlRaw.vertices, stlEdit.turn, stlEdit.size, stlEdit.mirror) : restOnBed(stlRaw.vertices);
+}
+const stlPercent = () => Math.round(Math.cbrt(stlEdit.size[0] * stlEdit.size[1] * stlEdit.size[2]) * 100);
+function syncStlEdit() {
+  byId('stl-scale').value = byId('stl-scale-range').value = Math.min(400, Math.max(10, stlPercent()));
+  byId('stl-mirror-option').textContent = stlEdit.mirror ? 'Remove mirror' : 'Mirror';
+  byId('stl-reset').disabled = !stlEdited();
+}
+function changeStl(change) {
+  change();
+  syncStlEdit();
+  invalidateEstimate();
+  refreshPreview();
+}
+function resetStlEdit() {
+  stlEdit = {size: [1, 1, 1], turn: STL_IDENTITY.slice(), mirror: false};
+  stlFlatDone = false;
+  byId('stl-flat-note').textContent = '“Lay flat” tries every side down and picks the one with the most bed contact and fewest overhangs.';
+  syncStlEdit();
+}
+for (const id of ['stl-scale', 'stl-scale-range']) byId(id).addEventListener('input', event => {
+  const value = Math.round(Number(event.target.value));
+  if (!(value >= 10 && value <= 400)) return;
+  const factor = value / stlPercent();
+  changeStl(() => { stlEdit.size = stlEdit.size.map(size => size * factor); });
+});
+// Exact sizes in mm. With Keep proportions on, the other two follow.
+[['stl-w', 0], ['stl-d', 1], ['stl-h', 2]].forEach(([id, axis]) => byId(id).addEventListener('change', event => {
+  const target = Number(event.target.value);
+  const now = parts[0]?.geometry.dimensions[axis];
+  if (!(target > 0) || !now) return;
+  const factor = target / now;
+  changeStl(() => {
+    stlEdit.size = byId('stl-lock').checked ? stlEdit.size.map(size => size * factor)
+      : stlEdit.size.map((size, i) => i === axis ? size * factor : size);
+  });
+}));
+byId('stl-orientation').addEventListener('change', event => {
+  const select = event.currentTarget;
+  const action = select.value;
+  select.value = '';
+  if (action === 'flat') { layStlFlat(); return; }
+  changeStl(() => {
+    if (action === 'mirror') {
+      stlEdit.mirror = !stlEdit.mirror;
+    } else {
+      stlEdit.size = turnSize(TURNS[action], stlEdit.size);
+      stlEdit.turn = multiply(TURNS[action], stlEdit.turn);
+    }
+    stlFlatDone = false;
+    const messages = {x: 'Tipped forward.', y: 'Tipped sideways.', z: 'Spun 90°.'};
+    byId('stl-flat-note').textContent = action === 'mirror'
+      ? (stlEdit.mirror ? 'Mirrored.' : 'Mirror removed.') : messages[action];
+  });
+});
+byId('stl-reset').addEventListener('click', () => changeStl(resetStlEdit));
+function layStlFlat() {
+  if (!stlRaw.vertices) return;
+  // The six ways to put a side down, each tried with the current size and mirror.
+  const downs = [STL_IDENTITY, TURNS.x, multiply(TURNS.x, TURNS.x), multiply(TURNS.x, multiply(TURNS.x, TURNS.x)), TURNS.y, multiply(TURNS.y, multiply(TURNS.y, TURNS.y))];
+  let best = null;
+  for (const down of downs) {
+    const turn = multiply(down, stlEdit.turn), size = turnSize(down, stlEdit.size);
+    const g = inspectGeometry(transformStl(stlRaw.vertices, turn, size, stlEdit.mirror), overhangLimit());
+    const score = g.overhangArea - g.bedArea * 2;
+    if (!best || score < best.score - .5) best = {turn, size, score, overhang: g.overhangArea};
+  }
+  changeStl(() => { stlEdit.turn = best.turn; stlEdit.size = best.size; });
+  stlFlatDone = true;
+  byId('stl-flat-note').textContent = best.overhang >= 2
+    ? 'This is the best side down, but this shape has overhangs whichever way it sits (round bellies and flared tops often do). Print it with supports.'
+    : 'Turned to the best side down: no steep overhangs.';
+  readiness();
+}
+byId('stl-fit').addEventListener('click', () => {
+  if (!parts[0]) return;
+  const bed = bedVolume(), size = parts[0].geometry.dimensions;
+  const room = Math.min(...size.map((value, axis) => (bed[axis] - 4) / value));
+  if (room >= 1) { byId('stl-size').textContent = 'It already fits your printer.'; return; }
+  changeStl(() => { stlEdit.size = stlEdit.size.map(size => size * room * .999); });
+});
+byId('stl-print').addEventListener('click', () => showTab('print'));
+byId('stl-change').addEventListener('click', () => {
+  const text = byId('stl-idea').value.trim();
+  if (designing) return;
+  if (!text) { byId('stl-change-status').textContent = 'Describe the change first, like “add a hole for a cord”.'; return; }
+  if (!server.ai) {
+    byId('stl-change-status').textContent = local ? server.ai_reason : 'Changing a model in words needs the Mac edition with Claude or Codex connected.';
+    return;
+  }
+  const part = parts[0];
+  if (!part) return;
+  askClaude(text, {model: {name: byId('file').files[0]?.name || 'model', size: part.geometry.dimensions, vertices: part.vertices}});
+});
+byId('stl-idea').addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); byId('stl-change').click(); }
+});
+byId('overhang-fix').addEventListener('click', () => byId('ready-pill').click());
+byId('stl-adjust').addEventListener('click', () => showTab('shape'));
+const previewStatus = byId('preview-status');
+let preview;
+let previewVersion = 0;
+try {
+  preview = makePreview(byId('model'));
+  byId('reset-view').addEventListener('click', preview.reset);
+  const renderButtons = document.querySelectorAll('[data-render]');
+  const setRender = mode => {
+    preview.setMode(mode);
+    renderButtons.forEach(item => item.setAttribute('aria-pressed', String(item.dataset.render === mode)));
+    store.set('print-lab.render', mode);
+  };
+  renderButtons.forEach(item => item.addEventListener('click', () => setRender(item.dataset.render)));
+  setRender(store.get('print-lab.render') === 'mesh' ? 'mesh' : 'studio');
+  const setHighlight = on => {
+    preview.setHighlight(on);
+    byId('overhang-toggle').setAttribute('aria-pressed', String(on));
+    byId('overhang-toggle').textContent = on ? 'Hide highlights' : 'Show highlights';
+    byId('overhang-legend').toggleAttribute('data-off', !on);
+    store.set('print-lab.overhangs', on ? 'on' : 'off');
+  };
+  byId('overhang-toggle').addEventListener('click', () => setHighlight(byId('overhang-toggle').getAttribute('aria-pressed') !== 'true'));
+  setHighlight(store.get('print-lab.overhangs') !== 'off');
+  byId('overhang-look').addEventListener('click', () => {
+    setHighlight(true);
+    preview.lookFromBelow();
+  });
+} catch (error) {
+  previewStatus.textContent = error.message;
+  byId('reset-view').disabled = true;
+}
+
+/* ---------- Geometry for the main part and the optional base ---------- */
+const axes = ['width', 'depth', 'height'];
+const modelFields = [...axes, 'wall', 'contour'];
+function designStyle() {
+  return {
+    pattern: byId('pattern').value, count: byId('count').valueAsNumber, depth: byId('relief').valueAsNumber,
+    twist: byId('twist').valueAsNumber, surface: byId('surface').value, strength: byId('strength').valueAsNumber,
+  };
+}
+function currentDesign() {
+  if (isHook()) {
+    return coatHookVertices(...axes.map(key => byId(key).valueAsNumber),
+      byId('wall').valueAsNumber, byId('contour').valueAsNumber);
+  }
+  return vesselVertices(...axes.map(key => byId(key).valueAsNumber), byId('shape').value,
+    byId('family').value, byId('wall').valueAsNumber, byId('contour').valueAsNumber, designStyle());
+}
+function baseDesign(main) {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let i = 0; i < main.length; i += 3) {
+    if (main[i + 2] > .01) continue;
+    minX = Math.min(minX, main[i]); maxX = Math.max(maxX, main[i]);
+    minY = Math.min(minY, main[i + 1]); maxY = Math.max(maxY, main[i + 1]);
+  }
+  const grow = 2 * (byId('base-gap').valueAsNumber + 2);
+  const round = byId('shape').value === 'oval' || byId('surface').value === 'faceted';
+  return vesselVertices(maxX - minX + grow, maxY - minY + grow, byId('base-height').valueAsNumber,
+    round ? 'oval' : 'rectangle', 'tray', 2, 0);
+}
+function baseWord() { return byId('family').value === 'planter' ? 'saucer' : 'stand'; }
+function partFiles() {
+  if (isRecipe()) return recipeView === 'all' ? parts : parts.filter(part => part.key === recipeView);
+  const view = byId('view-part').value;
+  if (!partsOn()) return parts.slice(0, 1);
+  return view === 'assembled' ? parts : parts.filter(part => part.key === view);
+}
+
+let openLatticeEdits = {};
+let latticeTimer;
+const latticeIds = ['lattice-count','lattice-strand','lattice-border'];
+const importedStyleChanged = () => byId('pattern').value !== 'none' || byId('surface').value !== 'smooth';
+function latticeParts() {
+  if (!designMode()) return byId('file').files[0]
+    ? [{key:'main',name:'Imported shell',defaults:{around:0,strut:1.8,margin:4}}] : [];
+  if (isHook()) return [];
+  if (!isRecipe()) return byId('shape').value === 'oval' ? [{key:'main', name:'Main shell'}] : [];
+  const scope = recipeScope(activeRecipe, recipeValues);
+  return activeRecipe.parts.flatMap((part,i) => {
+    const shell=part.shapes.find(shape=>shape.kind==='revolve' && shape.op!=='cut' && recipeEval(shape.radius,scope)>0);
+    if(!shell)return [];
+    const defaults=Object.fromEntries(['around','strut','margin'].map(key=>[key,recipeEval(shell.lattice[key],scope)]));
+    return [{key:'p'+i,name:part.name,defaults}];
+  });
+}
+function syncOpenLattice() {
+  let list=[];
+  try { if(!isRecipe() || activeRecipe) list=latticeParts(); } catch {}
+  const field=byId('lattice-part'), before=field.value;
+  if(list.length!==field.options.length || list.some((p,i)=>field.options[i]?.value!==p.key||field.options[i]?.text!==p.name)) {
+    field.replaceChildren(...list.map(p=>new Option(p.name,p.key)));
+    if(list.some(p=>p.key===before))field.value=before;
+  }
+  const chosen=list.find(p=>p.key===field.value);
+  const config=chosen && (openLatticeEdits[chosen.key] || chosen.defaults);
+  byId('lattice-part-label').hidden=list.length<2;
+  byId('lattice-on').disabled=!chosen;
+  byId('lattice-on').checked=Boolean(config?.around);
+  byId('lattice-fields').hidden=!config?.around;
+  byId('lattice-note').textContent=chosen
+    ? (designMode() ? 'Real holes through the shell. The border keeps the rim and foot solid.'
+      : 'Works on upright, rounded, hollow STLs. The original file is preserved.')
+    : designMode() && !isRecipe() && !isHook()
+      ? 'Choose a rounded oval profile in Shape to cut openings.'
+      : 'Through-holes are available on rounded shells made in Print Lab.';
+  const values=[config?.around || (designMode()?18:12), config?.strut || 2, config?.margin || 7];
+  latticeIds.forEach((id,i)=>{if(document.activeElement!==byId(id))byId(id).value=values[i];});
+}
+function restoreLattice(state) {
+  openLatticeEdits={};
+  for(const [key,value] of Object.entries(state || {})) {
+    if (!/^(main|p\d{1,2})$/.test(key) || !value || ![value.around,value.strut,value.margin].every(Number.isFinite)) continue;
+    if ((value.around===0 || (value.around>=6 && value.around<=40)) && value.strut>=1.6 && value.strut<=5 && value.margin>=3 && value.margin<=35) openLatticeEdits[key]=value;
+  }
+}
+byId('lattice-part').addEventListener('change',syncOpenLattice);
+function changeOpenLattice() {
+  const key=byId('lattice-part').value;
+  if(!key||latticeIds.some(id=>!byId(id).validity.valid || !byId(id).value))return;
+  const [around,strut,margin]=latticeIds.map(id=>byId(id).valueAsNumber);
+  openLatticeEdits[key]={around:byId('lattice-on').checked?around:0,strut,margin};
+  invalidateEstimate();
+  parts=[];
+  clearTimeout(latticeTimer);
+  latticeTimer=setTimeout(refreshPreview,100);
+}
+byId('lattice-on').addEventListener('change',changeOpenLattice);
+latticeIds.forEach(id=>byId(id).addEventListener('input',changeOpenLattice));
+
+const defaultSilhouette = () => Array.from({length: 5}, (_, i) => [1, i / 4, 1, 1, 1]);
+const silhouettePart = byId('silhouette-part');
+const silhouettePlot = byId('silhouette-plot');
+let silhouettesByPart = {};
+let silhouetteDrag = null;
+let silhouetteTimer;
+let silhouetteRevision = 0;
+let silhouetteUpdating = false;
+let lastSilhouetteParts = [];
+const shapeChanged = key => Object.hasOwn(silhouettesByPart, key);
+const withSilhouette = (key, vertices) => reshapeSilhouette(vertices, silhouettesByPart[key]);
+
+function restoreSilhouettes(saved) {
+  silhouettesByPart = {};
+  for (const [key, points] of Object.entries(saved || {})) {
+    if (!/^(main|base|p\d{1,2})$/.test(key) || !Array.isArray(points) || points.length !== 5) continue;
+    if (!points.every(p=>Array.isArray(p) && [2,5].includes(p.length) && p.every(Number.isFinite))) continue;
+    const expanded=points.map(([r,h,l=r,n=r,f=n])=>[r,h,l,n,f]);
+    if (expanded.every((p,i)=>[p[0],...p.slice(2)].every(v=>v>=.5&&v<=1.6)
+      && (!i || p[1]>=expanded[i-1][1]+.024)) &&
+      expanded[0][1]===0 && expanded[4][1]===1) silhouettesByPart[key]=expanded;
+  }
+}
+const outlineCache = new WeakMap();
+const silhouetteAxis=()=>byId('silhouette-view').value==='side'?1:0;
+const silhouetteIndices=()=>silhouetteAxis()?[4,3]:[2,0];
+function silhouetteOutline(vertices, axis) {
+  const cache=outlineCache.get(vertices)||[];
+  if(cache[axis])return cache[axis];
+  let bottom=Infinity,top=-Infinity,left=Infinity,right=-Infinity;
+  for(let i=0;i<vertices.length;i+=3){
+    bottom=Math.min(bottom,vertices[i+2]);top=Math.max(top,vertices[i+2]);
+    left=Math.min(left,vertices[i+axis]);right=Math.max(right,vertices[i+axis]);
+  }
+  const center=(left+right)/2,radius=(right-left)/2;
+  const levels=Array.from({length:5},(_,i)=>bottom+(top-bottom)*i/4);
+  const widths=levels.map(()=>[0,0]);
+  for(let offset=0;offset<vertices.length;offset+=9){
+    for(let e=0;e<3;e++){
+      const a=offset+e*3,b=offset+(e+1)%3*3,za=vertices[a+2],zb=vertices[b+2];
+      for(let i=0;i<5;i++){
+        if(levels[i]<Math.min(za,zb)||levels[i]>Math.max(za,zb))continue;
+        const xs=za===zb?[vertices[a+axis],vertices[b+axis]]:
+          [vertices[a+axis]+(vertices[b+axis]-vertices[a+axis])*(levels[i]-za)/(zb-za)];
+        for(const x of xs){const d=(x-center)/radius,side=d<0?0:1;widths[i][side]=Math.max(widths[i][side],Math.abs(d));}
+      }
+    }
+  }
+  cache[axis]=widths.map(pair=>pair.map(v=>Math.max(.025,v)));
+  outlineCache.set(vertices,cache);
+  return cache[axis];
+}
+const selectedOutline=()=>{
+  const part=lastSilhouetteParts.find(item=>item.key===silhouettePart.value);
+  return part?silhouetteOutline(part.original,silhouetteAxis()):Array.from({length:5},()=>[1,1]);
+};
+let silhouetteLevel=2;
+function renderSilhouette() {
+  if (parts.length) lastSilhouetteParts = parts;
+  if (!lastSilhouetteParts.length) return;
+  byId('silhouette-editor').hidden = false;
+  const editable = lastSilhouetteParts;
+  const previous = silhouettePart.value;
+  if (silhouettePart.options.length !== editable.length ||
+      editable.some((part, i) => silhouettePart.options[i]?.value !== part.key || silhouettePart.options[i]?.text !== part.name)) {
+    silhouettePart.replaceChildren(...editable.map(part => new Option(part.name, part.key)));
+    if (editable.some(part => part.key === previous)) silhouettePart.value = previous;
+  }
+  const points = silhouettesByPart[silhouettePart.value] || defaultSilhouette();
+  const outline=selectedOutline(), indices=silhouetteIndices();
+  const coords=(p,i,side)=>[120+(side?1:-1)*p[indices[side]]*outline[i][side]*65,146-p[1]*126];
+  const make=(tag,attrs)=>{
+    const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
+    return node;
+  };
+  const polygon=profile=>[...profile.map((p,i)=>coords(p,i,0)),
+    ...profile.map((p,i)=>coords(p,i,1)).reverse()].map(p=>p.join(',')).join(' ');
+  silhouettePlot.replaceChildren(
+    make('path',{d:'M12 146H228 M120 20V146',fill:'none',stroke:'#777','stroke-dasharray':'3 4'}),
+    make('polygon',{points:polygon(points),fill:'#f25aab33',stroke:'#f25aab','stroke-width':1.5}),
+    make('polygon',{points:polygon(defaultSilhouette()),fill:'none',stroke:'#929098','stroke-width':1.2,'stroke-dasharray':'3 4'}),
+    ...points.flatMap((p,i)=>[0,1].flatMap(side=>{
+      const [cx,cy]=coords(p,i,side);
+      return [make('circle',{cx,cy,r:i===silhouetteLevel?4:3,fill:'#91cbb9','pointer-events':'none'}),
+        make('circle',{cx,cy,r:10,fill:'transparent','data-level':i,'data-side':side,style:'cursor:grab'})];
+    }))
+  );
+  const fields=byId('silhouette-fields'), linked=byId('silhouette-link').checked;
+  const key=[silhouettePart.value,silhouetteLevel,silhouetteAxis(),linked].join(':');
+  if(fields.dataset.level!==key){
+    fields.dataset.level=key;
+    const select=document.createElement('select');
+    select.setAttribute('aria-label','Silhouette section');
+    select.append(...['Foot','Lower body','Middle','Shoulder','Top'].map((v,i)=>new Option(v,i)));
+    select.value=silhouetteLevel;
+    select.addEventListener('change',()=>{silhouetteLevel=Number(select.value);renderSilhouette();});
+    const label=document.createElement('label');label.textContent='Section';label.append(select);
+    const specs=linked?[[indices[1],'Width',1]]:[[indices[0],'Left width',0],[indices[1],'Right width',1]];
+    if(silhouetteLevel>0&&silhouetteLevel<4)specs.push([1,'Height',null]);
+    fields.replaceChildren(label,...specs.map(([index,word,side])=>{
+      const lab=document.createElement('label');lab.textContent=word+' (%)';
+      const input=document.createElement('input');
+      Object.assign(input,{type:'number',step:'.1',min:index===1?0:50,max:index===1?100:160});
+      input.dataset.axis=index;
+      input.addEventListener('input',()=>{
+        if(!input.value||!input.validity.valid)return;
+        const p=(silhouettesByPart[silhouettePart.value]||defaultSilhouette())[silhouetteLevel];
+        if(side===null)adjustSilhouette(silhouetteLevel,1,p[indices[1]],input.valueAsNumber/100,false);
+        else adjustSilhouette(silhouetteLevel,side,input.valueAsNumber/100,p[1]);
+      });
+      input.addEventListener('blur',()=>{input.value=+((silhouettesByPart[silhouettePart.value]||defaultSilhouette())[silhouetteLevel][index]*100).toFixed(1);});
+      lab.append(input);return lab;
+    }));
+  }
+  fields.querySelectorAll('input').forEach(input=>{
+    if(input!==document.activeElement)input.value=+(points[silhouetteLevel][Number(input.dataset.axis)]*100).toFixed(1);
+  });
+}
+function adjustSilhouette(index,side,width,height,changeWidth=true) {
+  const key=silhouettePart.value,points=silhouettesByPart[key]||defaultSilhouette(),indices=silhouetteIndices();
+  if(changeWidth){
+    const scale=Math.max(.5,Math.min(1.6,width));
+    points[index][indices[side]]=scale;
+    if(byId('silhouette-link').checked)points[index][indices[1-side]]=scale;
+  }
+  points[index][1]=index===0?0:index===4?1:Math.max(points[index-1][1]+.025,Math.min(points[index+1][1]-.025,height));
+  silhouettesByPart[key]=points;
+  updateSilhouette();
+}
+function queueSilhouettePreview(delay) {
+  clearTimeout(silhouetteTimer);
+  const revision = ++silhouetteRevision;
+  silhouetteUpdating = true;
+  silhouetteTimer = setTimeout(async () => {
+    try { await refreshPreview(); }
+    finally { if (revision === silhouetteRevision) silhouetteUpdating = false; }
+  }, delay);
+}
+function updateSilhouette() {
+  renderSilhouette();
+  if (silhouetteDrag) {
+    if (silhouetteDrag.changed) return;
+    silhouetteDrag.changed = true;
+    clearTimeout(silhouetteTimer);
+    silhouetteRevision++;
+    silhouetteUpdating = true;
+    invalidateEstimate();
+    return;
+  }
+  invalidateEstimate();
+  queueSilhouettePreview(120);
+}
+silhouettePart.addEventListener('change', () => {
+  renderSilhouette();
+  if (isRecipe()) recipeView = silhouettePart.value;
+  else byId('view-part').value = silhouettePart.value;
+  refreshPreview();
+});
+for(const id of ['silhouette-view','silhouette-link'])byId(id).addEventListener('change',renderSilhouette);
+silhouettePlot.addEventListener('pointerdown', event => {
+  if (silhouetteDrag || event.button !== 0) return;
+  const matrix = silhouettePlot.getScreenCTM();
+  if (!matrix) return;
+  let handle = event.target.dataset.level === undefined ? null : event.target;
+  if (event.pointerType === 'pen' || event.pointerType === 'touch') {
+    let nearest = 22;
+    for (const candidate of silhouettePlot.querySelectorAll('[data-level]')) {
+      const center = new DOMPoint(candidate.cx.baseVal.value, candidate.cy.baseVal.value).matrixTransform(matrix);
+      const distance = Math.hypot(center.x - event.clientX, center.y - event.clientY);
+      if (distance < nearest) {
+        nearest = distance;
+        handle = candidate;
+      }
+    }
+  }
+  if (!handle) return;
+  const position = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+  silhouetteLevel = Number(handle.dataset.level);
+  const side = Number(handle.dataset.side);
+  silhouetteDrag = {
+    pointer: event.pointerId,
+    index: silhouetteLevel,
+    side,
+    offsetX: position.x - handle.cx.baseVal.value,
+    offsetY: position.y - handle.cy.baseVal.value,
+    widthUnit: 65 * selectedOutline()[silhouetteLevel][side],
+  };
+  silhouettePlot.setPointerCapture(event.pointerId);
+  event.preventDefault();
+  renderSilhouette();
+});
+function applySilhouetteDrag(drag) {
+  drag.frame = 0;
+  if (!drag.position) return;
+  const {index, side, offsetX, offsetY, widthUnit, position} = drag;
+  drag.position = null;
+  adjustSilhouette(index, side, (position.x - offsetX - 120) * (side ? 1 : -1) / widthUnit,
+    (146 - position.y + offsetY) / 126);
+}
+silhouettePlot.addEventListener('pointermove', event => {
+  const drag = silhouetteDrag;
+  if (drag?.pointer !== event.pointerId) return;
+  const matrix = silhouettePlot.getScreenCTM();
+  if (!matrix) return;
+  drag.position = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+  if (!drag.frame) drag.frame = requestAnimationFrame(() => applySilhouetteDrag(drag));
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  silhouettePlot.addEventListener(type, event => {
+    const drag = silhouetteDrag;
+    if (drag?.pointer !== event.pointerId) return;
+    if (drag.frame) cancelAnimationFrame(drag.frame);
+    applySilhouetteDrag(drag);
+    silhouetteDrag = null;
+    if (drag.changed) queueSilhouettePreview(0);
+  });
+}
+byId('silhouette-reset').addEventListener('click',()=>{delete silhouettesByPart[silhouettePart.value];updateSilhouette();});
+
+async function refreshPreview() {
+  const version = ++previewVersion;
+  geometry = null;
+  parts = [];
+  byId('overhang-legend').hidden = true;
+  syncControls();
+  readiness();
+  try {
+    const trayMode = designMode();
+    const file = byId('file').files[0];
+    if (!trayMode && !file) {
+      lastSilhouetteParts = [];
+      byId('silhouette-editor').hidden = true;
+      preview?.clear();
+      previewStatus.textContent = 'Choose an STL to preview it';
+      return;
+    }
+    const fields = [...modelFields, ...(partsOn() ? ['base-height', 'base-gap'] : []),
+      ...(byId('pattern').value !== 'none' ? ['count', 'relief', 'twist'] : []), 'strength'];
+    if (trayMode && !fields.every(key => byId(key).validity.valid)) {
+      preview?.clear();
+      previewStatus.textContent = 'Enter valid sizes to see the preview';
+      return;
+    }
+    if (!trayMode && file.size > 40 * 1024 * 1024) throw new Error('Choose an STL under 40 MB.');
+    if (trayMode && isRecipe()) {
+      await showRecipe(version);
+      return;
+    }
+    const raw = trayMode ? currentDesign() : await stlVerticesFor(file);
+    const lattice = openLatticeEdits.main;
+    let original = raw;
+    if (trayMode && lattice?.around && byId('shape').value === 'oval' && !isHook()) {
+      previewStatus.textContent = 'Cutting lattice openings…';
+      original = await perforateVessel(raw, ...axes.map(key => byId(key).valueAsNumber), byId('family').value,
+        byId('wall').valueAsNumber, byId('contour').valueAsNumber, lattice);
+    }
+    if (!trayMode && lattice?.around) {
+      previewStatus.textContent = 'Checking the imported shell and cutting openings…';
+      try {
+        original = await perforateImportedShell(raw,lattice);
+      } catch(error) {
+        if(version !== previewVersion) return;
+        byId('lattice-note').textContent = error.message;
+        previewStatus.textContent = error.message;
+        preview?.clear();
+        return;
+      }
+    }
+    if (!trayMode && importedStyleChanged()) original = styleImportedMesh(original, designStyle());
+    const main = withSilhouette('main', original);
+    if (version !== previewVersion) return;
+    const slug = trayMode ? 'print-lab-' + byId('family').value : file.name.replace(/\.stl$/i, '') + ((stlEdited() || shapeChanged('main') || importedStyleChanged() || openLatticeEdits.main?.around) ? '-adjusted' : '');
+    if (!trayMode) {
+      const size = inspectGeometry(raw, overhangLimit()).dimensions;
+      [['stl-w', 0], ['stl-d', 1], ['stl-h', 2]].forEach(([id, axis]) => {
+        if (document.activeElement !== byId(id)) byId(id).value = size[axis].toFixed(1);
+      });
+    }
+    parts = [{key: 'main', name: 'Main', file: slug + '.stl', original, vertices: main, geometry: inspectGeometry(main, overhangLimit())}];
+    if (partsOn()) {
+      const originalBase = baseDesign(main);
+      const base = withSilhouette('base', originalBase);
+      const word = baseWord();
+      parts.push({key: 'base', name: word[0].toUpperCase() + word.slice(1), file: slug + '-' + word + '.stl',
+        original: originalBase, vertices: base, geometry: inspectGeometry(base, overhangLimit())});
+    }
+    geometry = parts[0].geometry;
+    const view = partsOn() ? byId('view-part').value : 'main';
+    // Overhang flags are computed per part, as each part prints on its own.
+    for (const part of parts) part.overhang = partOverhang(part.vertices, part.geometry);
+    let shown, shownFlags;
+    if (view === 'assembled') {
+      const lift = Math.min(2, byId('base-height').valueAsNumber / 2);
+      shown = new Float32Array(parts[1].vertices.length + main.length);
+      shown.set(parts[1].vertices);
+      for (let i = 0; i < main.length; i++) shown[parts[1].vertices.length + i] = main[i] + (i % 3 === 2 ? lift : 0);
+      shownFlags = new Float32Array(shown.length / 3);
+      shownFlags.set(parts[1].overhang.flags);
+      shownFlags.set(parts[0].overhang.flags, parts[1].overhang.flags.length);
+    } else {
+      const part = parts.find(item => item.key === view) || parts[0];
+      shown = Float32Array.from(part.vertices);
+      shownFlags = part.overhang.flags;
+    }
+    const shownGeometry = inspectGeometry(shown, overhangLimit());
+    preview?.setColor(byId('color').value);
+    preview?.show(shown, shownGeometry, shownFlags);
+    showOverhangLegend(view === 'assembled' ? parts : [parts.find(item => item.key === view) || parts[0]]);
+    const dimensions = shownGeometry.dimensions.map(value => Number(value.toFixed(1)));
+    if (preview) previewStatus.textContent = dimensions.join(' × ') + ' mm' + (trayMode && isHook() ? ' · on its side' : '');
+    readiness();
+    renderSilhouette();
+    recordHistory();
+  } catch (error) {
+    if (version !== previewVersion) return;
+    preview?.clear();
+    previewStatus.textContent = error.message;
+  }
+}
+// Overhang colors for one part. "Past" stripes only show when the readiness check also flags the
+// part (2 mm² or more), so the two always agree; "close" faces always show in amber.
+function partOverhang(vertices, geometry) {
+  const result = overhangFlags(vertices, overhangLimit());
+  if (geometry.overhangArea < 2 && result.flagged) {
+    for (let i = 0; i < result.flags.length; i++) if (result.flags[i] === 2) result.flags[i] = 1;
+    result.close += result.flagged;
+    result.flagged = 0;
+  }
+  return result;
+}
+function showOverhangLegend(list) {
+  const past = list.some(part => part.overhang.flagged), close = list.some(part => part.overhang.close);
+  byId('overhang-legend').hidden = !preview || !(past || close);
+  byId('overhang-past-key').hidden = !past;
+  byId('overhang-near-key').hidden = !close;
+  byId('overhang-fix').hidden = !past;
+  byId('overhang-limit-label').textContent = overhangLimit() + '°';
+  byId('overhang-near-key').title = 'Within 10° of your ' + overhangLimit() + '° limit. Usually prints, worth a look.';
+}
+async function showRecipe(version) {
+  if (!activeRecipe) throw new Error('Describe something to make under Setup.');
+  previewStatus.textContent = 'Building…';
+  await loadCadMeshes(activeRecipe);
+  if (version !== previewVersion) return;
+  const built = await buildRecipe(activeRecipe, recipeValues, openLatticeEdits);
+  if (version !== previewVersion) return;
+  const slug = 'print-lab-' + (activeRecipe.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design');
+  parts = built.map((part, index) => {
+    const placed = withSilhouette('p' + index, part.vertices);
+    const onBed = restOnBed(placed);
+    const geometry = inspectGeometry(onBed, overhangLimit());
+    return {
+      key: 'p' + index, name: part.name, original: part.vertices, placed, vertices: onBed, geometry,
+      file: slug + (built.length > 1 ? '-' + part.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') : '') + '.stl',
+      overhang: partOverhang(onBed, geometry),
+      pieces: part.pieces || 1, floating: part.floating || 0, pieceBoxes: part.pieceBoxes || [],
+    };
+  });
+  if (!parts.some(part => part.key === recipeView)) recipeView = 'all';
+  geometry = parts[0].geometry;
+  renderRecipeBar();
+  renderSilhouette();
+  const showing = recipeView === 'all' ? parts : parts.filter(part => part.key === recipeView);
+  let shown, flags;
+  if (showing.length === 1) {
+    shown = Float32Array.from(showing[0].vertices);
+    flags = showing[0].overhang.flags;
+  } else {
+    // All parts where the recipe placed them, lifted so the lowest one rests on the bed.
+    // If any of them overlap (a cap built where its stem stands), set them side by side
+    // instead, each on the bed, the way they'd print.
+    const box = vertices => {
+      const b = [Infinity, Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < vertices.length; i += 3) {
+        b[0] = Math.min(b[0], vertices[i]); b[1] = Math.min(b[1], vertices[i + 1]);
+        b[2] = Math.max(b[2], vertices[i]); b[3] = Math.max(b[3], vertices[i + 1]);
+      }
+      return b;
+    };
+    const boxes = showing.map(part => box(part.placed));
+    const overlap = boxes.some((a, i) => boxes.some((b, j) => j > i
+      && a[0] < b[2] - .5 && b[0] < a[2] - .5 && a[1] < b[3] - .5 && b[1] < a[3] - .5));
+    shown = new Float32Array(showing.reduce((sum, part) => sum + part.placed.length, 0));
+    flags = new Float32Array(shown.length / 3);
+    let offset = 0, x = 0;
+    showing.forEach((part, index) => {
+      const source = overlap ? part.vertices : part.placed;
+      const [minX, minY, maxX, maxY] = overlap ? box(source) : [0, 0, 0, 0];
+      const dx = overlap ? x - minX : 0, dy = overlap ? -(minY + maxY) / 2 : 0;
+      for (let i = 0; i < source.length; i += 3) {
+        shown[offset + i] = source[i] + dx;
+        shown[offset + i + 1] = source[i + 1] + dy;
+        shown[offset + i + 2] = source[i + 2];
+      }
+      if (overlap) x += maxX - minX + 15;
+      flags.set(part.overhang.flags, offset / 3);
+      offset += source.length;
+    });
+    shown = restOnBed(shown);
+  }
+  const shownGeometry = inspectGeometry(shown, overhangLimit());
+  preview?.setColor(byId('color').value);
+  preview?.show(shown, shownGeometry, flags);
+  showOverhangLegend(showing);
+  if (preview) previewStatus.textContent = shownGeometry.dimensions.map(value => Number(value.toFixed(1))).join(' × ') + ' mm'
+    + (showing.length > 1 ? ' · ' + showing.length + ' parts' : '');
+  syncControls();
+  readiness();
+  recordHistory();
+}
+function renderRecipeBar() {
+  const bar = byId('recipe-bar');
+  const options = parts.length > 1 ? [['all', 'All parts'], ...parts.map(part => [part.key, part.name])] : [];
+  bar.hidden = !options.length;
+  bar.replaceChildren(...options.map(([key, label]) => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.textContent = label;
+    item.setAttribute('aria-pressed', String(key === recipeView));
+    item.addEventListener('click', () => { recipeView = key; if (key !== 'all') silhouettePart.value = key; refreshPreview(); });
+    return item;
+  }));
+}
+function renderRecipeFields() {
+  if (!activeRecipe) return;
+  byId('recipe-name').textContent = activeRecipe.name;
+  byId('recipe-summary').textContent = activeRecipe.summary;
+  byId('recipe-print').textContent = activeRecipe.how_to_print;
+  byId('recipe-warnings').replaceChildren(...activeRecipe.warnings.filter(Boolean).map(text => {
+    const item = document.createElement('li');
+    item.textContent = text;
+    return item;
+  }));
+  const scope = recipeScope(activeRecipe, recipeValues);
+  byId('recipe-params').replaceChildren(...activeRecipe.params.map(param => {
+    const id = 'rp-' + param.key;
+    const field = document.createElement('div');
+    field.className = 'field';
+    const step = param.unit === 'count' ? 1 : (param.max - param.min > 50 ? 1 : .1);
+    const unit = {mm: 'mm', deg: '°', count: ''}[param.unit];
+    field.innerHTML = '<div class="field-top"><label></label><button type="button" class="reset-btn" title="Reset to default">↺</button>'
+      + '<span class="value-box"><input type="number" required><span class="unit"></span></span></div><input type="range" tabindex="-1" aria-hidden="true">';
+    const [label, reset, number, unitBox, range] = ['label', '.reset-btn', 'input[type=number]', '.unit', 'input[type=range]'].map(sel => field.querySelector(sel));
+    label.textContent = param.label;
+    label.htmlFor = id;
+    unitBox.textContent = unit;
+    number.id = id;
+    reset.setAttribute('aria-label', 'Reset ' + param.label);
+    for (const input of [number, range]) Object.assign(input, {min: param.min, max: param.max, step, value: Number(scope[param.key].toFixed(2))});
+    const sync = value => {
+      recipeValues[param.key] = value;
+      reset.hidden = Math.abs(value - param.value) < 1e-9;
+    };
+    sync(scope[param.key]);
+    number.addEventListener('input', () => { if (number.validity.valid && number.value !== '') { range.value = number.value; sync(number.valueAsNumber); } });
+    range.addEventListener('input', () => { number.value = range.value; sync(range.valueAsNumber); });
+    reset.addEventListener('click', () => {
+      number.value = range.value = param.value;
+      sync(param.value);
+      number.dispatchEvent(new Event('input', {bubbles: true}));
+    });
+    return field;
+  }));
+}
+function setRecipe(raw, {values = {}, keepColor = false, keepSilhouette = false} = {}) {
+  if (!keepSilhouette) { restoreSilhouettes(); restoreLattice(); }
+  activeRecipe = cleanRecipe(raw);
+  recipeValues = {...values};
+  recipeView = 'all';
+  byId('slice').querySelector('[name=source][value=tray]').checked = true;
+  byId('family').value = 'custom';
+  activeStyled = null;
+  if (activeRecipe.color && !keepColor) byId('color').value = activeRecipe.color;
+  renderRecipeFields();
+  pickSource();
+  invalidateEstimate();
+}
+
+form.addEventListener('change', event => {
+  if (event.target.name === 'source' || event.target.id === 'file') {
+    if (event.target.id === 'file' || event.target.name === 'source') { restoreSilhouettes(); restoreLattice(); }
+    if (event.target.id === 'file') { byId('pattern').value='none'; byId('surface').value='smooth'; resetStlEdit(); supportsPlanned = false; byId('supports').checked = false; }
+    pickSource();
+    invalidateEstimate();
+    refreshPreview();
+  }
+});
+
+const presets = {
+  tray: {size: [100, 65, 20], shape: 'rectangle', contour: 0, terms: /\b(tray|catchall|dish)\b/},
+  bowl: {size: [115, 100, 38], shape: 'oval', contour: 90, terms: /\bbowls?\b/},
+  planter: {size: [92, 92, 76], shape: 'oval', contour: 65, terms: /\b(planters?|pot|pots|cachepot)\b/},
+  holder: {size: [74, 72, 95], shape: 'rectangle', contour: 45, terms: /\b(pencil|pen|desk cup|holder)\b/},
+  hook: {size: [34, 40, 72], shape: 'rectangle', contour: 48, terms: /\b(?:coat\s*hooks?|hooks?)\b/},
+  vase: {size: [87, 79, 108], shape: 'oval', contour: 75, terms: /\bvases?\b/},
+};
+const styleDefaults = {pattern: 'none', count: 12, relief: 1.5, twist: 90, surface: 'smooth', strength: 50, 'base-height': 14, 'base-gap': .6};
+const defaults = {...styleDefaults};
+const colors = {pink: '#f25aab', mint: '#91cbb9', lavender: '#bba5ef', blue: '#849cf0',
+  yellow: '#f6d47e', white: '#f2f2f2', charcoal: '#4d4654', orange: '#f5a06b'};
+const styledPresets = {
+  'ribbed-cup': {name: 'Ribbed cup', family: 'holder', color: colors.mint, set: {shape: 'oval', pattern: 'ribs', count: 18, relief: 1.4}},
+  'twist-vase': {name: 'Twisted vase', family: 'vase', color: colors.lavender, set: {pattern: 'twist', count: 9, relief: 2.2, twist: 140}},
+  'saucer-planter': {name: 'Planter + saucer', family: 'planter', color: colors.orange, set: {pattern: 'ribs', count: 24, relief: 1, base: true}},
+  'knurl-cup': {name: 'Grippy cup', family: 'holder', color: colors.charcoal, set: {surface: 'knurled', strength: 55}},
+  'facet-bowl': {name: 'Faceted bowl', family: 'bowl', color: colors.blue, set: {surface: 'faceted', strength: 70, contour: 70}},
+  'diamond-pot': {name: 'Diamond pot', family: 'planter', color: colors.yellow, set: {pattern: 'diamond', count: 8, relief: 2.4, twist: 220, contour: 40}},
+};
+
+/* ---------- Tiles with simple side silhouettes ---------- */
+const silhouettes = {
+  tray: 'M8 34h48l-3 12H11z',
+  bowl: 'M8 28h48c0 12-10 20-24 20S8 40 8 28z',
+  planter: 'M14 16h36l-4 34H18z',
+  holder: 'M18 10h28v42H18z',
+  vase: 'M26 8h12v6c8 6 12 14 12 22 0 9-6 15-18 15S14 45 14 36c0-8 4-16 12-22z',
+  hook: 'M14 8h12v48H14z',
+};
+const extras = {planter: 'M12 16h40', holder: 'M26 10l-4-6M34 10l2-7M40 10l5-5', hook: 'M26 40h12c6 0 10-4 10-10v-6'};
+function patternLines(set) {
+  const lines = [];
+  const style = set.surface && set.surface !== 'smooth' ? set.surface : set.pattern;
+  for (let i = -64; i <= 64; i += style === 'knurled' ? 3 : 5) {
+    if (style === 'ribs' || style === 'faceted') lines.push(`M${i + 32} 0V64`);
+    if (style === 'twist' || style === 'diamond' || style === 'knurled') lines.push(`M${i} 64L${i + 28} 0`);
+    if (style === 'diamond' || style === 'knurled') lines.push(`M${i + 28} 64L${i} 0`);
+  }
+  if (style === 'waves') for (let y = 14; y < 60; y += 8) lines.push(`M0 ${y}q4-4 8 0t8 0t8 0t8 0t8 0t8 0t8 0t8 0`);
+  return lines.join('');
+}
+let clipId = 0;
+function tileSvg(family, fill, set) {
+  const id = 'clip-' + clipId++;
+  const d = silhouettes[family];
+  const overlay = set ? `<clipPath id="${id}"><path d="${d}"/></clipPath><path class="pattern" clip-path="url(#${id})" d="${patternLines(set)}"/>` : '';
+  return `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">`
+    + `<path class="fill${set ? '' : ' plain'}" d="${d}"${fill ? ` style="fill:${fill}"` : ''}/>${overlay}<path d="${d}"/>`
+    + (extras[family] ? `<path d="${extras[family]}"${family === 'hook' ? ' stroke-width="5"' : ''}/>` : '') + '</svg>';
+}
+const tileNames = {tray: 'Tray', bowl: 'Bowl', planter: 'Planter cover', holder: 'Pencil cup', vase: 'Vase', hook: 'Coat hook'};
+let activeStyled = null;
+for (const key of Object.keys(tileNames)) {
+  const tile = document.createElement('button');
+  tile.type = 'button';
+  tile.className = 'tile';
+  tile.dataset.family = key;
+  tile.innerHTML = tileSvg(key);
+  tile.append(tileNames[key]);
+  tile.addEventListener('click', () => {
+    activeStyled = null;
+    byId('family').value = key;
+    byId('family').dispatchEvent(new Event('change'));
+  });
+  byId('tiles').append(tile);
+}
+for (const [key, example] of Object.entries(styledPresets)) {
+  const tile = document.createElement('button');
+  tile.type = 'button';
+  tile.className = 'tile';
+  tile.dataset.styled = key;
+  tile.innerHTML = tileSvg(example.family, example.color, {pattern: 'none', ...example.set});
+  tile.append(example.name);
+  tile.addEventListener('click', () => applyStyled(key));
+  byId('styled-tiles').append(tile);
+}
+function applyStyled(key) {
+  const example = styledPresets[key];
+  setPreset(example.family);
+  for (const [id, value] of Object.entries(example.set)) {
+    if (id === 'base') byId('base-on').checked = value;
+    else byId(id).value = value;
+  }
+  byId('color').value = example.color;
+  activeStyled = key;
+  invalidateEstimate();
+  byId('design-feedback').textContent = example.name + ' loaded. Take it apart under Shape, Pattern and Surface.';
+  refreshPreview();
+}
+
+/* ---------- Slider + number pairs, with reset buttons ---------- */
+for (const input of document.querySelectorAll('input[data-range]')) {
+  const range = document.createElement('input');
+  range.type = 'range';
+  range.id = input.id + '-range';
+  range.tabIndex = -1;
+  range.setAttribute('aria-hidden', 'true');
+  input.closest('.field').append(range);
+  range.addEventListener('input', () => { input.value = range.value; });
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.className = 'reset-btn';
+  reset.textContent = '↺';
+  reset.id = input.id + '-reset';
+  reset.title = 'Reset to default';
+  reset.setAttribute('aria-label', 'Reset ' + input.closest('.field').querySelector('label').textContent);
+  reset.hidden = true;
+  reset.addEventListener('click', () => {
+    input.value = defaults[input.id];
+    input.dispatchEvent(new Event('input', {bubbles: true}));
+  });
+  input.closest('.value-box').before(reset);
+}
+document.querySelectorAll('[data-for]').forEach(item => item.addEventListener('click', () => {
+  const select = byId(item.dataset.for);
+  select.value = item.dataset.value;
+  select.dispatchEvent(new Event('input', {bubbles: true}));
+}));
+function syncControls() {
+  const starter = isRecipe() && Object.entries(starterRecipes).find(([, entry]) => entry.recipe.name === activeRecipe?.name);
+  byId('starter-pick').value = starter ? starter[0] : '';
+  for (const input of document.querySelectorAll('input[data-range]')) {
+    const range = byId(input.id + '-range');
+    range.min = input.min; range.max = input.max; range.step = input.step;
+    if (input.value !== '') range.value = input.value;
+    byId(input.id + '-reset').hidden = defaults[input.id] === undefined || Number(input.value) === Number(defaults[input.id]);
+  }
+  document.querySelectorAll('[data-for]').forEach(item => item.setAttribute('aria-pressed', String(byId(item.dataset.for).value === item.dataset.value)));
+  document.querySelectorAll('.tile[data-family]').forEach(tile => tile.setAttribute('aria-pressed', String(!activeStyled && tile.dataset.family === byId('family').value)));
+  document.querySelectorAll('.tile[data-styled]').forEach(tile => tile.setAttribute('aria-pressed', String(tile.dataset.styled === activeStyled)));
+  const color = byId('color').value.toLowerCase();
+  document.querySelectorAll('.swatch').forEach(item => item.setAttribute('aria-pressed', String(item.dataset.color === color)));
+  byId('color-dot').style.background = color;
+  syncPicker(color);
+  if (document.activeElement !== byId('color-hex')) {
+    byId('color-hex').value = color.slice(1);
+    byId('color-hex').removeAttribute('aria-invalid');
+    byId('color-hex-note').textContent = '';
+  }
+
+  const trayMode = designMode();
+  const hook = isHook();
+  const word = baseWord();
+  byId('base-name').textContent = word === 'saucer' ? 'drip saucer' : 'stand';
+  document.querySelectorAll('.base-word').forEach(item => { item.textContent = word; });
+  document.querySelectorAll('.base-word-cap').forEach(item => { item.textContent = word[0].toUpperCase() + word.slice(1); });
+  byId('base-explain').textContent = word === 'saucer'
+    ? 'The saucer prints as its own part and catches drips. The planter cover sits inside it.'
+    : 'The stand prints as its own part. The main piece sits inside it.';
+  const recipe = isRecipe();
+  byId('parts-field').hidden = hook || recipe;
+  byId('recipe-fields').hidden = !recipe;
+  if (!recipe) byId('recipe-bar').hidden = true;
+  const both = partsOn();
+  byId('edit-part-field').hidden = !both;
+  const editingBase = both && byId('edit-part').value === 'base';
+  byId('main-fields').hidden = editingBase || recipe;
+  byId('base-fields').hidden = !editingBase;
+  byId('part-bar').hidden = !both;
+  byId('download-design').textContent = both && byId('view-part').value === 'assembled' ? 'Download both'
+    : recipe && partFiles().length > 1 ? 'Download ' + partFiles().length + ' STLs' : 'Download STL';
+
+  syncOpenLattice();
+  const styleOff = trayMode ? hook || recipe : !byId('file').files[0];
+  // On a Claude or Codex design the built-in patterns don't fit, so the chips ask the designer instead.
+  const askFinish = trayMode && recipe && server.ai;
+  for (const id of ['pattern-set', 'surface-set']) { byId(id).disabled = styleOff; byId(id).hidden = askFinish; }
+  document.querySelectorAll('.ask-finish').forEach(group => {
+    group.hidden = !askFinish;
+    group.querySelectorAll('[data-ask]').forEach(button => { button.disabled = designing; });
+  });
+  document.querySelectorAll('.style-note').forEach(note => {
+    note.hidden = !styleOff;
+    note.textContent = !trayMode ? 'Import an STL to apply a finish.'
+      : askFinish ? 'Tap one and ' + designerName(chosenDesigner()) + ' adds it to this design. Everything else stays the same.'
+      : recipe ? 'Patterns and textures work on the starting shapes. For this design, describe the finish you want under Setup.'
+      : 'The coat hook keeps a plain finish so it stays strong.';
+  });
+  byId('pattern-fields').hidden = byId('pattern').value === 'none';
+  byId('twist-field').hidden = !['twist', 'diamond'].includes(byId('pattern').value);
+  byId('strength-field').hidden = byId('surface').value === 'smooth';
+  byId('strength-label').textContent = byId('surface').value === 'faceted' ? 'Fewer sides' : 'Strength';
+  byId('randomize').disabled = !trayMode;
+}
+
+function setPreset(key) {
+  restoreSilhouettes();
+  restoreLattice();
+  const preset = presets[key];
+  byId('family').value = key;
+  const hook = key === 'hook';
+  byId('profile-field').hidden = hook;
+  byId('depth-label').textContent = hook ? 'Reach' : 'Depth';
+  byId('height-label').textContent = hook ? 'Mount height' : 'Height';
+  byId('wall-label').textContent = hook ? 'Half plate' : 'Wall';
+  byId('contour-label').textContent = hook ? 'Hook lip' : 'Contour';
+  byId('depth').min = hook ? 25 : 15;
+  byId('height').min = hook ? 40 : 5;
+  byId('shape').value = preset.shape;
+  byId('contour').value = preset.contour;
+  byId('wall').value = 2;
+  axes.forEach((axis, index) => { byId(axis).value = preset.size[index]; });
+  for (const [id, value] of Object.entries(styleDefaults)) byId(id).value = value;
+  byId('base-on').checked = false;
+  byId('edit-part').value = 'main';
+  byId('view-part').value = 'assembled';
+  Object.assign(defaults, {width: preset.size[0], depth: preset.size[1], height: preset.size[2], wall: 2, contour: preset.contour});
+}
+function showContour() {
+  byId('contour-value').value = byId('contour').value + '%';
+}
+for (const [name, hex] of Object.entries(colors)) {
+  const swatch = document.createElement('button');
+  swatch.type = 'button';
+  swatch.className = 'swatch';
+  swatch.dataset.color = hex;
+  swatch.style.background = hex;
+  swatch.title = name[0].toUpperCase() + name.slice(1);
+  swatch.setAttribute('aria-label', swatch.title);
+  swatch.addEventListener('click', () => {
+    byId('color').value = hex;
+    byId('color').dispatchEvent(new Event('input'));
+  });
+  byId('swatches').append(swatch);
+}
+
+function validDesign() {
+  if (isRecipe()) return Boolean(activeRecipe) && [...byId('recipe-params').querySelectorAll('input[type=number]')].every(input => input.reportValidity());
+  return modelFields.every(key => byId(key).reportValidity());
+}
+function localDescribe(idea) {
+  const applied = [];
+  const family = ['hook', 'bowl', 'planter', 'vase', 'holder', 'tray'].find(key => presets[key].terms.test(idea));
+  if (family && family !== byId('family').value) {
+    setPreset(family);
+    activeStyled = null;
+    applied.push('starting design');
+  } else if (family) {
+    applied.push('starting design');
+  }
+  const dimensions = idea.match(/(\d+(?:\.\d+)?)\s*(?:mm\s*)?(?:×|x|by)\s*(\d+(?:\.\d+)?)\s*(?:mm\s*)?(?:×|x|by)\s*(\d+(?:\.\d+)?)/);
+  const shape = /\b(oval|round|rounded|elliptical)\b/.test(idea) ? 'oval'
+    : /\b(rectangle|rectangular|square)\b/.test(idea) ? 'rectangle' : null;
+  if (shape && !isHook()) {
+    byId('shape').value = shape;
+    applied.push('shape');
+  }
+  axes.forEach((key, index) => {
+    const labeled = idea.match(new RegExp('(?:' + key + '|'
+      + ['wide', 'deep', 'tall'][index] + ')\\s*(?:of|to|=|:)?\\s*(\\d+(?:\\.\\d+)?)'));
+    const suffixed = idea.match(new RegExp('(\\d+(?:\\.\\d+)?)\\s*(?:mm\\s*)?'
+      + ['wide', 'deep', 'tall'][index]));
+    let value = dimensions?.[index + 1] ?? labeled?.[1] ?? suffixed?.[1];
+    if (value === undefined && new RegExp('\\b' + ['wider', 'deeper', 'taller'][index] + '\\b').test(idea)) {
+      value = Number(byId(key).value) + 10;
+    }
+    if (value === undefined && new RegExp('\\b' + ['narrower', 'shallower', 'shorter'][index] + '\\b').test(idea)) {
+      value = Number(byId(key).value) - 10;
+    }
+    if (value !== undefined) {
+      const field = byId(key);
+      field.value = Math.max(Number(field.min), Math.min(Number(field.max), Number(value)));
+      applied.push(key);
+    }
+  });
+  const wall = idea.match(/\bwall(?:s| thickness)?\s*(?:of|to|=|:)?\s*(\d+(?:\.\d+)?)/);
+  if (wall) {
+    byId('wall').value = Math.max(1.2, Math.min(4, Number(wall[1])));
+    applied.push('wall');
+  }
+  if (!isHook()) {
+    const pattern = [['ribs', /\b(ribbed|ribs?|fluted)\b/], ['twist', /\b(twist(ed|y)?|spiral)\b/],
+      ['waves', /\b(wav(y|es?)|rippled?)\b/], ['diamond', /\bdiamonds?\b/]].find(([, test]) => test.test(idea));
+    if (pattern) { byId('pattern').value = pattern[0]; applied.push('pattern'); }
+    const surface = [['ridged', /\bridged?\b/], ['knurled', /\b(knurl(ed)?|grippy)\b/], ['faceted', /\b(facet(ed|s)?|geometric)\b/],
+      ['smooth', /\bsmooth\b/]].find(([, test]) => test.test(idea));
+    if (surface) { byId('surface').value = surface[0]; applied.push('surface'); }
+    if (/\b(saucer|stand|base)\b/.test(idea)) { byId('base-on').checked = true; applied.push(baseWord()); }
+  }
+  applyColorWord(idea, applied);
+  return applied;
+}
+function applyColorWord(idea, applied) {
+  const name = Object.keys(colors).find(key => new RegExp('\\b' + key + '\\b').test(idea));
+  if (name) {
+    byId('color').value = colors[name];
+    applied.push('color');
+  }
+}
+
+/* ---------- Describe anything: words, voice or a photo ---------- */
+let server = {ai: false, ai_reason: '', engines: [], studio: false, phone: false, lan_url: ''};
+const DESIGNER_KEY = 'print-lab.designer';
+let designer = localStorage.getItem(DESIGNER_KEY) || '';
+if (designer === 'api') designer = '';
+// Claude Code and the Claude API share the Claude buddy; Codex gets the ChatGPT buddy.
+const designerName = id => (server.engines.find(engine => engine.id === id) || {}).label?.replace(' API', '') || 'Claude';
+const designerBuddy = id => id === 'codex' ? 'chatgpt' : 'claude';
+function chosenDesigner() {
+  return server.engines.some(engine => engine.id === designer) ? designer : server.engines.find(engine => engine.id !== 'api')?.id || '';
+}
+function renderDesigners() {
+  const pick = byId('designer-pick');
+  const choices = server.engines;
+  byId('designer-row').hidden = choices.length < 2 && !choices.some(engine => engine.id === 'api');
+  pick.replaceChildren(...choices.map(engine => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = engine.id === 'api' ? 'Claude API (paid)' : engine.label;
+    button.setAttribute('aria-pressed', String(engine.id === chosenDesigner()));
+    button.addEventListener('click', () => {
+      designer = engine.id;
+      if (designer !== 'api') localStorage.setItem(DESIGNER_KEY, designer);
+      renderDesigners();
+    });
+    return button;
+  }));
+}
+let ideaPhoto = '';
+const tweakWords = /\b(\d|wider|taller|deeper|narrower|shorter|shallower|oval|round(ed)?|rectangle|rectangular|square|ribbed|ribs?|fluted|twist(ed|y)?|spiral|wav(y|es?)|rippled?|diamonds?|knurl(ed)?|grippy|ridged?|facet(ed|s)?|geometric|smooth|saucer|stand|base|wall)\b/;
+// Words the built-in shapes and starters understand. Anything else means the idea needs Claude.
+const knownWords = new Set(('a an the and or with without of for to by in on my me it its this that make made want need please some one two '
+  + 'mm cm x wide deep tall high long width depth height size small big bigger smaller large little thick thin '
+  + 'catchall dish bowl bowls tray planter planters pot pots cachepot pencil pen desk cup holder hook hooks coat vase vases '
+  + 'peg pegboard pegboards board boards panel phone tablet ipad stand dock bracket brackets cable cord wire clip clips '
+  + 'organizer organiser rail rack hanger key hat towel modular ' + Object.keys(colors).join(' ')).split(' '));
+function extraWords(idea) {
+  return idea.replace(/[^a-z0-9.\s-]/g, ' ').split(/[\s-]+/).filter(word => word && !knownWords.has(word)
+    && !/^\d/.test(word) && !tweakWords.test(word) && !/^(wider|taller|deeper|narrower|shorter|shallower)$/.test(word));
+}
+function feedback(text, busy = false) {
+  byId('design-feedback').textContent = text;
+  byId('design-feedback').toggleAttribute('data-busy', busy);
+}
+function loadStarter(key, idea = '') {
+  setRecipe(starterRecipes[key].recipe);
+  const applied = [];
+  applyColorWord(idea, applied);
+  feedback(activeRecipe.name + ' ready. Adjust its sizes under Shape.');
+  refreshPreview();
+}
+/* CAD designs: Claude or Codex writes OpenSCAD on the Mac, looks at its own renders, fixes them,
+   and sends back finished parts. They arrive as a recipe of whole meshes you can resize under Shape. */
+/* Live status while a designer works: steps so far, elapsed time and, for CAD, its newest render. */
+const designProgress = {timer: 0, job: '', started: 0};
+function startProgress(who, {job = '', steps = []} = {}) {
+  stopProgress();
+  Object.assign(designProgress, {job, started: Date.now()});
+  byId('progress-who').textContent = who;
+  byId('progress-steps').replaceChildren(...steps.map(text => Object.assign(document.createElement('li'), {textContent: text})));
+  byId('design-progress').hidden = false;
+  const wait = byId('progress-wait');
+  const draft = byId('cad-draft');
+  const render = byId('progress-render');
+  let pending = false, lastUpdate = 0, stepKey = '', connected = true, ready = false;
+  const tick = async () => {
+    const seconds = Math.floor((Date.now() - designProgress.started) / 1000);
+    byId('progress-time').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    if (!job || designProgress.job !== job) return;
+    const message = !connected ? 'Reconnecting to the Mac for progress updates…'
+      : ready ? 'The CAD checks passed. Waiting for the editable model…'
+      : seconds - lastUpdate >= 20 ? 'Waiting for the designer’s next update…' : '';
+    if (wait.textContent !== message) wait.textContent = message;
+    if (pending) return;
+    pending = true;
+    try {
+      const response = await fetch('/api/progress?job=' + encodeURIComponent(job));
+      if (!response.ok) throw new Error('Progress unavailable');
+      const data = await response.json();
+      if (designProgress.job !== job) return;
+      connected = true;
+      const recent = data.steps?.slice(-7) || [];
+      const nextKey = JSON.stringify(recent);
+      if (recent.length && stepKey !== nextKey) {
+        stepKey = nextKey;
+        lastUpdate = seconds;
+        ready = recent.at(-1).text.startsWith('Checks passed');
+        byId('progress-steps').replaceChildren(...recent.map(step => Object.assign(document.createElement('li'), {textContent: step.text})));
+      }
+      if (data.image?.startsWith('data:image/png;base64,') && render.getAttribute('src') !== data.image) {
+        render.src = data.image;
+        draft.hidden = false;
+      }
+    } catch {
+      connected = false;
+    } finally {
+      pending = false;
+    }
+  };
+  designProgress.timer = setInterval(tick, 1000);
+  tick();
+}
+function stopProgress() {
+  clearInterval(designProgress.timer);
+  designProgress.job = '';
+  byId('design-progress').hidden = true;
+  byId('progress-wait').textContent = '';
+  byId('cad-draft').hidden = true;
+  byId('progress-render').removeAttribute('src');
+}
+
+const newJob = () => Array.from({length: 16}, () => Math.floor(Math.random() * 16).toString(16)).join('');
+
+let cadCount = 0;
+function cadRecipe(cad) {
+  const run = Date.now().toString(36) + (++cadCount), meshes = {...recipeMeshes}, parts = [];
+  for (const part of cad.parts) {
+    const bytes = Uint8Array.from(atob(part.stl), char => char.charCodeAt(0));
+    const vertices = restOnBed(stlVertices(bytes.buffer));
+    const dims = [0, 1, 2].map(axis => {
+      let low = Infinity, high = -Infinity;
+      for (let i = axis; i < vertices.length; i += 3) { low = Math.min(low, vertices[i]); high = Math.max(high, vertices[i]); }
+      return high - low;
+    });
+    const mesh = 'cad' + run + '-' + part.id;
+    meshes[mesh] = vertices;
+    parts.push({name: part.name, mesh, dims});
+  }
+  setRecipeMeshes(meshes);
+  // Width, depth and height of the first part; the other parts stretch along with it.
+  const base = parts[0].dims.map(value => Math.max(1, Number(value.toFixed(1))));
+  const label = parts.length > 1 ? ' (' + parts[0].name + ')' : '';
+  const param = (key, name, value) => ({key, label: name + label, value, min: Math.max(5, Math.round(value * .4)), max: Math.round(value * 2.5), unit: 'mm'});
+  const stretch = (value, key, axis) => value.toFixed(2) + ' * ' + key + ' / ' + base[axis];
+  return {
+    name: cad.name, summary: cad.summary, how_to_print: cad.how_to_print, color: cad.color, warnings: cad.warnings,
+    params: [param('width', 'Width', base[0]), param('depth', 'Depth', base[1]), param('height', 'Height', base[2])],
+    parts: parts.map(part => ({name: part.name, shapes: [{kind: 'model', mesh: part.mesh, op: 'add',
+      size: {x: stretch(part.dims[0], 'width', 0), y: stretch(part.dims[1], 'depth', 1), z: stretch(part.dims[2], 'height', 2)},
+      at: {x: 0, y: 0, z: 0}}]})),
+    cad: {source: cad.source, design: cad.design, built: base},
+  };
+}
+const onCadDesign = () => isRecipe() && !!activeRecipe?.cad;
+// A saved or shared CAD design keeps only its OpenSCAD source; the Mac rebuilds the parts from it.
+const cadMeshesLoading = new Map();
+async function loadCadMeshes(recipe) {
+  if (!recipe?.cad) return;
+  const missing = recipe.parts.flatMap(part => part.shapes).filter(shape => shape.mesh && !recipeMeshes[shape.mesh]);
+  if (!missing.length) return;
+  if (!server.cad) throw new Error(local ? 'This CAD design needs OpenSCAD on the Mac to load: brew install --cask openscad@snapshot'
+    : 'This CAD design opens in the Mac edition of Print Lab.');
+  if (!cadMeshesLoading.has(recipe.cad.source)) cadMeshesLoading.set(recipe.cad.source, (async () => {
+    previewStatus.textContent = 'Rebuilding the CAD parts…';
+    const response = await fetch('/api/cad-build', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({source: recipe.cad.source, design: recipe.cad.design, printer: {bed: bedVolume()}})});
+    const data = await response.json();
+    if (data.error) throw new Error(data.error);
+    const meshes = {...recipeMeshes};
+    for (const part of data.cad.parts) {
+      const bytes = Uint8Array.from(atob(part.stl), char => char.charCodeAt(0));
+      const vertices = restOnBed(stlVertices(bytes.buffer));
+      for (const shape of missing) if (shape.mesh.replace(/^cad[a-z0-9]+-/, '') === part.id) meshes[shape.mesh] = vertices;
+    }
+    setRecipeMeshes(meshes);
+  })().finally(() => cadMeshesLoading.delete(recipe.cad.source)));
+  await cadMeshesLoading.get(recipe.cad.source);
+}
+async function askCad(text, {fresh = false, retry = false} = {}) {
+  designing = true;
+  byId('apply-idea').disabled = byId('stl-change').disabled = true;
+  const engine = chosenDesigner(), who = designerName(engine);
+  const scope = onCadDesign() ? recipeScope(activeRecipe, recipeValues) : null;
+  const current = !fresh && scope ? {source: activeRecipe.cad.source, design: activeRecipe.cad.design,
+    size: [scope.width, scope.depth, scope.height], built_size: activeRecipe.cad.built} : null;
+  feedback((ideaPhoto ? who + ' is studying your photo and drafting it in CAD.' : current ? who + ' is changing the CAD design.'
+    : who + ' is drafting it in CAD.') + ' It renders the design, looks at it and fixes what’s off, so this takes a few minutes.', true);
+  if (!byId('buddy').hidden) sayTip([designerBuddy(engine), 'Drafting it in CAD, then checking the renders from every side before handing it over.']);
+  const job = newJob();
+  startProgress(who + ' · CAD design', {job, steps: ['Sending your request']});
+  try {
+    const response = await fetch('/api/cad', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text, image: ideaPhoto, engine, current, job,
+        printer: {name: byId('printer').selectedOptions[0]?.text || '', bed: bedVolume()}}),
+    });
+    const data = await response.json();
+    stopProgress();
+    if (data.error) throw new Error(data.error);
+    setRecipe(cadRecipe(data.cad));
+    const applied = [];
+    applyColorWord(text.toLowerCase(), applied);
+    clearPhoto();
+    byId('idea').value = '';
+    fitIdea();
+    const by = designerName(data.engine);
+    feedback(activeRecipe.name + ' designed in CAD by ' + by + '.' + (data.engine && data.engine !== engine
+      ? ' (' + who + ' wasn’t available: ' + (data.note || 'it’s out of usage for now') + ')' : '')
+      + ' Resize it under Shape, or describe a change.');
+    await refreshPreview();
+    updateBuddy();
+    const loose = !retry && parts.find(part => part.floating);
+    if (loose) {
+      feedback(by + '’s design had a piece floating in mid-air, so Print Lab sent it back to be joined up…', true);
+      designing = false;
+      await askCad(piecesFeedback(loose), {retry: true});
+      return;
+    }
+  } catch (error) {
+    feedback(error instanceof TypeError ? 'The Mac app could not be reached. Reopen it and keep its window open.' : error.message);
+  } finally {
+    if (designProgress.job === job) stopProgress();
+    designing = false;
+    byId('apply-idea').disabled = byId('stl-change').disabled = false;
+  }
+}
+async function askClaude(text, {model = null, retry = false, keep = false} = {}) {
+  // Changes to a CAD design go back to CAD.
+  const engine = chosenDesigner();
+  if (!model && server.cad && onCadDesign()) return askCad(text, {retry});
+  const paid = engine === 'api';
+  if (paid && !window.confirm('Send this request using the paid Claude API? It is billed separately from your subscription.')) {
+    feedback('Paid request canceled.');
+    return;
+  }
+  designing = true;
+  byId('apply-idea').disabled = byId('stl-change').disabled = true;
+  const editing = !model && isRecipe() && activeRecipe && (!ideaPhoto || keep);
+  const status = model ? byId('stl-change-status') : null;
+  const who = designerName(engine);
+  feedback(ideaPhoto ? who + ' is looking at your photo and designing… this can take a few minutes.'
+    : model ? who + ' is changing your model… this can take a few minutes.'
+    : editing ? who + ' is changing your design…' : who + ' is designing it… this can take a few minutes.', true);
+  if (status) status.textContent = byId('design-feedback').textContent;
+  if (!byId('buddy').hidden) sayTip([designerBuddy(engine), 'Sketching it now. Designs are asked to keep walls at least 1.6 mm and overhangs gentle so they print.']);
+  startProgress(who, {steps: [ideaPhoto ? 'Studying your photo and designing' : model ? 'Working your model into a design' : editing ? 'Changing your design' : 'Designing it']});
+  try {
+    const response = await fetch('/api/design', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        text, image: model ? '' : ideaPhoto, engine, allow_paid_api: paid, model: model && {name: model.name, size: model.size}, current: editing ? {...activeRecipe, params: activeRecipe.params.map(param => ({...param, value: recipeScope(activeRecipe, recipeValues)[param.key]}))} : null,
+        printer: {name: byId('printer').selectedOptions[0]?.text || '', bed: bedVolume()},
+      }),
+    });
+    const data = await response.json();
+    if (data.error) throw new Error(data.error);
+    if (model) setRecipeModel(model.vertices);
+    setRecipe(data.recipe, {keepSilhouette: editing});
+    const applied = [];
+    applyColorWord(text.toLowerCase(), applied);
+    clearPhoto();
+    byId('idea').value = '';
+    fitIdea();
+    const by = designerName(data.engine);
+    feedback(activeRecipe.name + ' designed by ' + by + '.' + (data.engine && data.engine !== engine
+      ? ' (' + who + ' wasn’t available: ' + (data.note || 'it’s out of usage for now') + ')' : '')
+      + (model ? ' Your model is now part of this design: adjust it under Shape, or describe another change under Setup. To start over, import the file again.'
+        : ' Adjust its sizes under Shape, or describe a change.'));
+    if (model) { byId('stl-idea').value = ''; showTab('shape'); }
+    await refreshPreview();
+    updateBuddy();
+    // Check its work once: a piece left floating in mid-air goes straight back with the details.
+    const loose = !paid && !retry && !model && parts.find(part => part.floating);
+    if (loose) {
+      feedback(by + '’s design had a piece floating in mid-air, so Print Lab sent it back to be joined up…', true);
+      await askClaude(piecesFeedback(loose), {retry: true});
+      return;
+    }
+  } catch (error) {
+    feedback(error instanceof TypeError ? 'The Mac app could not be reached. Reopen it and keep its window open.' : error.message);
+    if (status) status.textContent = byId('design-feedback').textContent;
+  } finally {
+    if (!designProgress.job) stopProgress();
+    designing = false;
+    byId('apply-idea').disabled = byId('stl-change').disabled = false;
+  }
+}
+document.querySelectorAll('.ask-finish [data-ask]').forEach(button => button.addEventListener('click', async () => {
+  if (designing || !activeRecipe) return;
+  const status = button.closest('.ask-finish').querySelector('.ask-status');
+  const finish = button.dataset.ask, kind = button.closest('.ask-finish').dataset.kind;
+  status.textContent = designerName(chosenDesigner()) + ' is adding ' + finish + '… this can take a few minutes.';
+  document.querySelectorAll('.ask-finish [data-ask]').forEach(item => { item.disabled = true; });
+  await askClaude('Give this design ' + finish + (kind === 'surface' ? ' as its surface finish' : ' as a pattern') + '. Keep its shape, sizes, '
+    + 'parts and openings the same. Keep the pattern shallow (about 1-1.5 mm) and printable without supports, and keep it off flat '
+    + 'faces that sit on the bed.');
+  status.textContent = byId('design-feedback').textContent;
+  syncControls();
+}));
+async function describe() {
+  if (designing) return;
+  const raw = byId('idea').value.trim();
+  const idea = raw.toLowerCase();
+  if (!raw && !ideaPhoto) { feedback('Type, say, or snap what you want to make.'); return; }
+  // When the words match a design Print Lab already does well, the designer adapts that
+  // instead of starting from nothing, so the result keeps its proportions and print setup.
+  const base = findStarter(idea);
+  // With OpenSCAD on the Mac, new ideas and photos are drafted in CAD, and CAD designs stay in CAD.
+  if (server.cad && (onCadDesign() || chosenDesigner() !== 'api')) {
+    if (ideaPhoto) return askCad(raw, {fresh: true});
+    if (onCadDesign()) return askCad(raw);
+    if (extraWords(idea).length) return askCad(raw, {fresh: true});
+  }
+  const fromBase = () => {
+    if (activeRecipe?.name !== starterRecipes[base].recipe.name) setRecipe(starterRecipes[base].recipe);
+    return askClaude(raw + (ideaPhoto ? ' Match the attached photo.' : '') + ' Start from the current design (' + starterRecipes[base].recipe.name
+      + ') and change it to match; keep what already works, such as separate parts for different colours.', {keep: true});
+  };
+  if (ideaPhoto) {
+    if (server.ai && base) return fromBase();
+    if (server.ai) return askClaude(raw);
+    feedback(local ? server.ai_reason : 'Photo designs need the Mac edition with Claude connected. Try a description, or an idea above.');
+    return;
+  }
+  const starter = findStarter(idea);
+  const builtIn = ['hook', 'bowl', 'planter', 'vase', 'holder', 'tray'].some(key => presets[key].terms.test(idea));
+  const extra = extraWords(idea);
+  if (starter && !extra.length && !(isRecipe() && server.ai && activeRecipe?.name === starterRecipes[starter].recipe.name)) return loadStarter(starter, idea);
+  if (server.ai && starter && extra.length && activeRecipe?.name !== starterRecipes[starter].recipe.name) return fromBase();
+  if (server.ai && (extra.length || (isRecipe() && !builtIn))) return askClaude(raw);
+  if (starter) return loadStarter(starter, idea);
+  if (isRecipe() && !builtIn) {
+    const applied = [];
+    applyColorWord(idea, applied);
+    feedback(applied.length ? 'Updated color.' : (local ? server.ai_reason : 'Designing from a description needs the Mac edition with Claude. Try an idea above, or use the sliders under Shape.'));
+    refreshPreview();
+    return;
+  }
+  const applied = localDescribe(idea);
+  if (applied.length) {
+    feedback('Updated ' + applied.join(', ') + '.' + (extra.length && !server.ai
+      ? ' The “' + extra.slice(0, 3).join(' ') + '” part needs Claude' + (local ? ': ' + server.ai_reason : ' in the Mac edition.') : ''));
+  } else {
+    feedback(server.ai ? 'Hmm, try describing it another way.'
+      : local ? 'I don’t have that one yet. ' + server.ai_reason
+      : 'I don’t have that one yet. Try an idea above, or use the Mac edition so Claude can design anything.');
+  }
+  showContour();
+  if (applied.some(field => field !== 'color')) invalidateEstimate();
+  refreshPreview();
+}
+
+/* Starter ideas */
+for (const [key, entry] of Object.entries(starterRecipes)) byId('starter-pick').add(new Option(entry.recipe.name, key));
+byId('starter-pick').addEventListener('change', event => {
+  if (!event.target.value) return;
+  welcomed = true;
+  loadStarter(event.target.value);
+});
+
+/* Voice: the browser's speech recognition (Chrome, Edge, Safari) */
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (Recognition) {
+  const voice = byId('idea-voice');
+  voice.hidden = false;
+  let listener = null;
+  voice.addEventListener('click', () => {
+    if (listener) { listener.stop(); return; }
+    listener = new Recognition();
+    listener.lang = navigator.language || 'en-US';
+    listener.interimResults = true;
+    let finalText = '';
+    voice.setAttribute('aria-pressed', 'true');
+    voice.setAttribute('aria-label', 'Stop listening');
+    feedback('Listening… say what you want to make.', true);
+    listener.addEventListener('result', event => {
+      const text = [...event.results].map(result => result[0].transcript).join(' ');
+      byId('idea').value = text;
+      fitIdea();
+      if ([...event.results].every(result => result.isFinal)) finalText = text;
+    });
+    listener.addEventListener('error', event => {
+      feedback(event.error === 'not-allowed' || event.error === 'service-not-allowed'
+        ? 'Allow the microphone for this page to speak your idea.' : 'Didn’t catch that. Try again, or type it.');
+    });
+    listener.addEventListener('end', () => {
+      listener = null;
+      voice.setAttribute('aria-pressed', 'false');
+      voice.setAttribute('aria-label', 'Say it');
+      if (byId('design-feedback').hasAttribute('data-busy')) feedback('');
+      if (finalText.trim()) describe();
+    });
+    listener.start();
+  });
+} else {
+  byId('idea-hint').textContent = 'Type it or snap a photo or sketch. Mac Dictation (press the mic key) works in the box too.';
+}
+
+/* Photo or sketch: shrunk in the browser before it is sent */
+function clearPhoto() {
+  ideaPhoto = '';
+  byId('photo-chip').hidden = true;
+  byId('idea-file').value = '';
+}
+byId('idea-photo').addEventListener('click', () => byId('idea-file').click());
+byId('photo-remove').addEventListener('click', clearPhoto);
+byId('idea-file').addEventListener('change', async () => {
+  const file = byId('idea-file').files[0];
+  if (!file) return;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    ideaPhoto = canvas.toDataURL('image/jpeg', .85);
+    byId('photo-thumb').src = ideaPhoto;
+    byId('photo-chip').hidden = false;
+    feedback(server.ai ? 'Photo added. Say what to make from it, or tap Make it.'
+      : local ? server.ai_reason : 'Photo designs need the Mac edition with Claude connected.');
+  } catch {
+    feedback('That image couldn’t be opened. Try a JPEG or PNG.');
+  }
+});
+
+/* What the Mac edition can do here (Claude, Bambu Studio, Wi-Fi) */
+async function loadServerStatus() {
+  byId('phone-card').hidden = !local;
+  if (!local) return;
+  try {
+    server = {...server, ...(await (await fetch('/api/status')).json())};
+  } catch { return; }
+  byId('studio-card').hidden = !server.studio;
+  byId('studio-title').textContent = server.phone ? 'Open on the Mac in Bambu Studio' : 'Open in Bambu Studio';
+  byId('studio-note').textContent = server.phone
+    ? 'Sends every part to Bambu Studio on the Mac running Print Lab. Slice there and send it to your printer.'
+    : 'Opens every part in Bambu Studio on this Mac, ready to slice and send to your printer.';
+  byId('phone-card').hidden = server.phone;
+  byId('phone-on').hidden = !server.lan_url;
+  byId('phone-off').hidden = Boolean(server.lan_url);
+  byId('lan-url').textContent = server.lan_url;
+  renderDesigners();
+}
+loadServerStatus();
+byId('copy-lan').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(server.lan_url); byId('copy-lan').textContent = 'Copied'; }
+  catch { window.prompt('Copy this link:', server.lan_url); }
+});
+byId('open-studio').addEventListener('click', async () => {
+  const status = byId('studio-status');
+  if (silhouetteUpdating || !parts.length) {
+    status.textContent = 'Wait for the 3D preview to finish building, then try again.';
+    return;
+  }
+  if (designMode() && !validDesign()) { showTab('shape'); return; }
+  const list = designMode() ? partFiles() : [];
+  if (!designMode()) {
+    const file = byId('file').files[0];
+    if (!file) { showTab('setup'); return; }
+    list.push((stlEdited() || shapeChanged('main') || importedStyleChanged() || openLatticeEdits.main?.around) && parts[0] ? parts[0] : {file: file.name, upload: file});
+  }
+  if (!list.length) { status.textContent = 'Select a part to open, then try again.'; return; }
+  byId('open-studio').disabled = true;
+  status.textContent = 'Opening Bambu Studio…';
+  try {
+    const files = await Promise.all(list.map(async part => {
+      const blob = part.upload || binaryStl(part.vertices);
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
+      return {name: part.file, stl: btoa(binary)};
+    }));
+    const response = await fetch('/api/open-in-studio', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({files})});
+    const data = await response.json();
+    if (data.error) throw new Error(data.error);
+    status.textContent = (data.opened > 1 ? data.opened + ' parts were' : 'Your design was') + ' sent to a new Bambu Studio window'
+      + (server.phone ? ' on the Mac.' : '.') + ' Check the Prepare tab for your model.';
+  } catch (error) {
+    status.textContent = error instanceof TypeError ? 'The Mac app could not be reached. Reopen it and keep its window open.' : error.message;
+  } finally {
+    byId('open-studio').disabled = false;
+  }
+});
+
+byId('apply-idea').addEventListener('click', describe);
+/* STL drop zone */
+function showChosenFile() {
+  const file = byId('file').files[0];
+  byId('drop-zone').toggleAttribute('data-has-file', Boolean(file));
+  byId('drop-title').textContent = file ? file.name : 'Choose an STL file';
+  byId('drop-note').textContent = file ? (file.size / 1048576).toFixed(1) + ' MB · tap to pick a different file'
+    : 'or drop it here. From MakerWorld, Printables, Thingiverse or your own CAD.';
+}
+byId('file').addEventListener('change', showChosenFile);
+for (const type of ['dragenter', 'dragover']) byId('drop-zone').addEventListener(type, event => {
+  event.preventDefault();
+  byId('drop-zone').setAttribute('data-over', '');
+});
+for (const type of ['dragleave', 'drop']) byId('drop-zone').addEventListener(type, () => byId('drop-zone').removeAttribute('data-over'));
+byId('drop-zone').addEventListener('drop', event => {
+  event.preventDefault();
+  const file = [...event.dataTransfer.files].find(item => /\.stl$/i.test(item.name));
+  if (!file) { byId('drop-note').textContent = 'That isn’t an STL file. Export it as .stl and try again.'; return; }
+  const list = new DataTransfer();
+  list.items.add(file);
+  byId('file').files = list.files;
+  byId('file').dispatchEvent(new Event('change', {bubbles: true}));
+});
+// Enter makes it; Shift+Enter starts a new line. The box grows with the description.
+byId('idea').addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); describe(); }
+});
+function fitIdea() {
+  const box = byId('idea');
+  box.style.height = 'auto';
+  box.style.height = box.scrollHeight + 'px';
+}
+byId('idea').addEventListener('input', fitIdea);
+byId('family').addEventListener('change', () => {
+  setPreset(byId('family').value);
+  invalidateEstimate();
+  showContour();
+  byId('design-feedback').textContent = tileNames[byId('family').value] + ' picked. Tweak it under Shape.';
+  refreshPreview();
+});
+const pick = list => list[Math.floor(Math.random() * list.length)];
+byId('randomize').addEventListener('click', () => {
+  if (isRecipe() && activeRecipe) {
+    for (const param of activeRecipe.params) {
+      const span = param.max - param.min;
+      const value = param.value + (Math.random() - .5) * span * .5;
+      recipeValues[param.key] = Math.min(param.max, Math.max(param.min, param.unit === 'count' ? Math.round(value) : Math.round(value * 10) / 10));
+    }
+    byId('color').value = pick(Object.values(colors).filter(color => color !== byId('color').value));
+    renderRecipeFields();
+    invalidateEstimate();
+    byId('design-feedback').textContent = 'New variation. Adjust anything before downloading.';
+    refreshPreview();
+    return;
+  }
+  const preset = presets[byId('family').value];
+  if (!isHook()) byId('shape').value = byId('shape').value === 'oval' ? 'rectangle' : 'oval';
+  axes.forEach((key, index) => {
+    const max = Number(byId(key).max);
+    byId(key).value = Math.min(max, Math.round(preset.size[index] * (.85 + .35 * Math.random())));
+  });
+  byId('contour').value = Math.round(20 + 65 * Math.random());
+  if (!isHook()) {
+    byId('pattern').value = pick(['none', 'ribs', 'ribs', 'twist', 'twist', 'waves', 'diamond']);
+    byId('count').value = 6 + Math.round(Math.random() * 18);
+    byId('relief').value = (.8 + Math.random() * 1.6).toFixed(1);
+    byId('twist').value = 5 * Math.round((45 + Math.random() * 135) / 5);
+    byId('surface').value = pick(['smooth', 'smooth', 'smooth', 'ridged', 'knurled', 'faceted']);
+  }
+  const swatches = Object.values(colors).filter(color => color !== byId('color').value);
+  byId('color').value = pick(swatches);
+  activeStyled = null;
+  invalidateEstimate();
+  byId('design-feedback').textContent = 'New variation. Adjust anything before downloading.';
+  showContour();
+  refreshPreview();
+});
+byId('download-design').addEventListener('click', () => {
+  if (silhouetteUpdating) return;
+  const trayMode = designMode();
+  if (trayMode && !validDesign()) { showTab('shape'); return; }
+  if (!trayMode && !byId('file').files[0]) { showTab('setup'); byId('file').reportValidity(); return; }
+  if (!parts.length) return;
+  partFiles().forEach((part, index) => {
+    const blob = trayMode || part.key !== 'main' || stlEdited() || shapeChanged('main') || importedStyleChanged() || openLatticeEdits.main?.around ? binaryStl(part.vertices) : byId('file').files[0];
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = part.file;
+    setTimeout(() => { link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }, index * 400);
+  });
+  downloaded = true;
+  updateBuddy();
+});
+for (const id of ['tray', 'pattern-set', 'surface-set']) {
+  byId(id).addEventListener('input', event => {
+    if (event.target.id === 'contour') showContour();
+    if (event.target.id === 'edit-part') { refreshPreview(); return; }
+    if (event.target.id === 'base-on' && event.target.checked) byId('view-part').value = 'assembled';
+    invalidateEstimate();
+    refreshPreview();
+  });
+}
+byId('setup-set').addEventListener('input', event => {
+  if (event.target.id === 'material') {
+    invalidateEstimate();
+    pickPrinter();
+  }
+  if (['material', 'overhang'].includes(event.target.id)) refreshPreview();
+});
+byId('view-part').addEventListener('input', refreshPreview);
+byId('slice-controls').addEventListener('input', invalidateEstimate);
+byId('color').addEventListener('input', () => {
+  preview?.setColor(byId('color').value);
+  syncControls();
+  recordHistory();
+});
+// Inline picker: shade square (saturation × brightness) + hue slider, plus a recent-colors row.
+const picker = {h: 328, s: .63, v: .95, dragging: false};
+function hsvToHex(h, s, v) {
+  const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return '#' + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+}
+function hexToHsv(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  let h = 0;
+  if (d) h = 60 * (max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4);
+  return {h: (h + 360) % 360, s: max ? d / max : 0, v: max};
+}
+function syncPicker(hex) {
+  if (!picker.dragging && hsvToHex(picker.h, picker.s, picker.v) !== hex) {
+    const next = hexToHsv(hex);
+    picker.s = next.s; picker.v = next.v;
+    if (next.s > 0 && next.v > 0) picker.h = next.h; // greys keep the hue you were on
+  }
+  byId('picker').style.setProperty('--hue', Math.round(picker.h));
+  byId('hue').value = Math.round(picker.h);
+  byId('sv-thumb').style.left = picker.s * 100 + '%';
+  byId('sv-thumb').style.top = (1 - picker.v) * 100 + '%';
+  byId('sv-thumb').style.background = hex;
+  byId('picker-chip').style.background = hex;
+  byId('sv').setAttribute('aria-valuetext', `Saturation ${Math.round(picker.s * 100)}%, brightness ${Math.round(picker.v * 100)}%`);
+}
+function setFromPicker() {
+  byId('color').value = hsvToHex(picker.h, picker.s, picker.v);
+  byId('color').dispatchEvent(new Event('input'));
+}
+function svFromPointer(event) {
+  const box = byId('sv').getBoundingClientRect();
+  picker.s = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+  picker.v = 1 - Math.min(1, Math.max(0, (event.clientY - box.top) / box.height));
+  setFromPicker();
+}
+byId('sv').addEventListener('pointerdown', event => {
+  picker.dragging = true;
+  byId('sv').setPointerCapture(event.pointerId);
+  byId('sv').focus();
+  svFromPointer(event);
+});
+byId('sv').addEventListener('pointermove', event => { if (picker.dragging) svFromPointer(event); });
+const endSv = () => { if (picker.dragging) { picker.dragging = false; rememberColor(); } };
+byId('sv').addEventListener('pointerup', endSv);
+byId('sv').addEventListener('pointercancel', endSv);
+byId('sv').addEventListener('keydown', event => {
+  const step = event.shiftKey ? .1 : .02;
+  const moves = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step]};
+  if (!moves[event.key]) return;
+  event.preventDefault();
+  picker.s = Math.min(1, Math.max(0, picker.s + moves[event.key][0]));
+  picker.v = Math.min(1, Math.max(0, picker.v + moves[event.key][1]));
+  setFromPicker();
+});
+byId('sv').addEventListener('keyup', event => { if (event.key.startsWith('Arrow')) rememberColor(); });
+byId('hue').addEventListener('input', () => {
+  picker.h = Number(byId('hue').value);
+  if (picker.s < .05) picker.s = .7; // dragging hue on grey would do nothing
+  if (picker.v < .05) picker.v = .85;
+  picker.dragging = true; setFromPicker(); picker.dragging = false;
+});
+byId('hue').addEventListener('change', rememberColor);
+byId('color').addEventListener('change', rememberColor);
+
+const RECENT_KEY = 'print-lab.recent-colors';
+function recentColors() {
+  try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch { return []; }
+}
+function rememberColor() {
+  const hex = byId('color').value.toLowerCase();
+  if (Object.values(colors).includes(hex)) return;
+  const list = [hex, ...recentColors().filter(item => item !== hex)].slice(0, 7);
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch {}
+  renderRecent();
+  syncControls();
+}
+function renderRecent() {
+  const list = recentColors();
+  byId('recent-wrap').hidden = !list.length;
+  byId('recent').replaceChildren(...list.map(hex => {
+    const swatch = document.createElement('button');
+    swatch.type = 'button';
+    swatch.className = 'swatch';
+    swatch.dataset.color = hex;
+    swatch.style.background = hex;
+    swatch.title = hex;
+    swatch.setAttribute('aria-label', 'Recent color ' + hex);
+    swatch.addEventListener('click', () => {
+      byId('color').value = hex;
+      byId('color').dispatchEvent(new Event('input'));
+    });
+    return swatch;
+  }));
+}
+renderRecent();
+
+function parseHex(text) {
+  let hex = text.trim().replace(/^#/, '').toLowerCase();
+  if (/^[0-9a-f]{3}$/.test(hex)) hex = hex.split('').map(c => c + c).join('');
+  return /^[0-9a-f]{6}$/.test(hex) ? '#' + hex : null;
+}
+byId('color-hex').addEventListener('input', event => {
+  const hex = parseHex(event.target.value);
+  event.target.toggleAttribute('aria-invalid', false);
+  byId('color-hex-note').textContent = '';
+  if (!hex || hex === byId('color').value) return;
+  byId('color').value = hex;
+  byId('color').dispatchEvent(new Event('input'));
+});
+byId('color-hex').addEventListener('change', event => {
+  if (parseHex(event.target.value)) { event.target.value = byId('color').value.slice(1); rememberColor(); return; }
+  event.target.setAttribute('aria-invalid', 'true');
+  byId('color-hex-note').textContent = 'Use 6 hex digits, like f25aab (or 3, like f5a).';
+});
+byId('color-hex').addEventListener('keydown', event => {
+  if (event.key === 'Enter') event.target.dispatchEvent(new Event('change'));
+});
+
+/* ---------- Undo / redo ---------- */
+const undoStack = {past: [], future: [], restoring: false, timer: 0};
+function recordHistory() {
+  if (undoStack.restoring || !designMode()) return;
+  clearTimeout(undoStack.timer);
+  undoStack.timer = setTimeout(() => {
+    const snapshot = JSON.stringify(designState());
+    if (undoStack.past.at(-1) === snapshot) return;
+    undoStack.past.push(snapshot);
+    if (undoStack.past.length > 80) undoStack.past.shift();
+    undoStack.future = [];
+    updateUndo();
+  }, 350);
+}
+function restore(snapshot) {
+  undoStack.restoring = true;
+  loadState(JSON.parse(snapshot));
+  undoStack.restoring = false;
+  updateUndo();
+}
+function updateUndo() {
+  byId('undo').disabled = undoStack.past.length < 2;
+  byId('redo').disabled = !undoStack.future.length;
+}
+function undo() { if (undoStack.past.length > 1) { undoStack.future.push(undoStack.past.pop()); restore(undoStack.past.at(-1)); } }
+function redo() { const next = undoStack.future.pop(); if (next) { undoStack.past.push(next); restore(next); } }
+byId('undo').addEventListener('click', undo);
+byId('redo').addEventListener('click', redo);
+document.addEventListener('keydown', event => {
+  if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'z') return;
+  if (event.target.matches('input[type=text], input[type=number], textarea')) return;
+  event.preventDefault();
+  event.shiftKey ? redo() : undo();
+});
+updateUndo();
+
+/* ---------- Buddies: scripted, beginner-friendly guides ---------- */
+// Original characters (a nozzle and a filament spool), not company logos. Rename here.
+const buddies = {
+  claude: {name: 'Claude', role: 'design buddy'},
+  chatgpt: {name: 'ChatGPT', role: 'print buddy'},
+};
+// Artwork by Codex in assets/buddies (256 × 256 transparent PNGs).
+const faces = {
+  claude: 'assets/buddies/nozzle-buddy.png',
+  chatgpt: 'assets/buddies/spool-buddy.png',
+};
+Object.values(faces).forEach(src => { new Image().src = src; });
+const familyTips = {
+  tray: ['claude', 'Trays make a great first print: flat bottom, no supports, and quick on most printers.'],
+  bowl: ['claude', 'Bowls curve outward. Keep Contour moderate so the sides don’t lean too far and sag.'],
+  planter: ['claude', 'Planter covers aren’t watertight. Slip the real pot inside, and add a saucer to catch drips.'],
+  holder: ['claude', 'Tall and narrow? Add a brim in your slicer. It’s a thin skirt that helps it grip the bed.'],
+  vase: ['chatgpt', 'Vases look lovely in your slicer’s “spiral” or “vase mode”: one smooth wall, no seam. That mode prints a single line, so the Wall setting here won’t apply.'],
+  hook: ['chatgpt', 'Hooks print on their side so the layers run along the arm. That makes them much stronger.'],
+};
+const generalTips = [
+  ['chatgpt', 'PLA is the easiest filament to start with. It prints at low temperatures and barely warps.'],
+  ['claude', 'Everything here is in millimeters. 25 mm is about an inch.'],
+  ['chatgpt', 'Layer height is how thick each slice is. 0.2 mm is a good balance of speed and detail.'],
+  ['claude', 'Infill is the honeycomb inside solid parts. 15% is plenty for most things around the house.'],
+  ['chatgpt', 'Watch the first layer. If it sticks well and looks even, the rest usually goes fine.'],
+  ['claude', 'Measure the thing it has to fit, then add about 0.5 mm of wiggle room.'],
+  ['chatgpt', 'Supports are temporary scaffolding your slicer adds under overhangs. You snap them off after.'],
+  ['claude', 'Not sure where to start? Load a styled example, then change one thing at a time.'],
+];
+let tipIndex = -1;
+let welcomed = false;
+function situationTip() {
+  const trayMode = designMode();
+  if (!trayMode && !byId('file').files[0]) return ['chatgpt', 'Pick an STL file under Setup. Millimeters work best. You can resize and turn it here after.'];
+  if (!geometry) return ['claude', 'Some values are out of range. Look for a pink field under Shape or Pattern.'];
+  if (checkState.fits === false) return ['chatgpt', trayMode
+    ? 'This is bigger than your printer can make. Shrink a size under Shape, or pick a bigger printer in Setup.'
+    : 'This is bigger than your printer can make. Tap the readiness check up top and choose Shrink to fit.'];
+  if (checkState.steep) return ['chatgpt', 'See the red striped faces? They lean out so far that plastic printed there can droop. '
+    + (!trayMode ? 'Try Lay flat under Shape, or use supports when you slice.'
+      : isRecipe() ? 'Tap the readiness check up top: it can ask your designer to fix it, or you can use supports when you slice.'
+      : isHook() ? 'On a hook that’s the underside of the curve, which is normal. Use supports when you slice.'
+      : 'Tap the readiness check up top for one-tap fixes, or use supports when you slice.')];
+  if (checkState.flat === false) return ['chatgpt', 'Only a little of this touches the bed. More flat bottom means better grip and fewer failed prints.'
+    + (!trayMode ? ' Lay flat under Shape can find a better side.' : ' A brim in your slicer helps too.')];
+  if (trayMode && byId('wall').valueAsNumber < 1.6) return ['claude', 'Walls under 1.6 mm can be fragile. 2 mm is a sturdy start for a standard 0.4 mm nozzle.'];
+  if (downloaded) return partsOn() && byId('view-part').value === 'assembled'
+    ? ['chatgpt', 'Two files. Load both in your slicer: they can share one plate if they fit. Then set the main piece in its ' + baseWord() + '.']
+    : ['chatgpt', 'Downloaded! Open the STL in your slicer, choose your material, slice, and scrub the layer preview before you print.'];
+  if (!welcomed) return ['claude', 'Hi! I’m Claude, your design buddy. Pick a shape and play with it. The readiness check up top tells you if it’ll print.'];
+  if (trayMode && isRecipe() && activeRecipe) {
+    if (parts.length > 1) return ['chatgpt', activeRecipe.name + ' has ' + parts.length + ' parts. Each one downloads as its own file. Load them together in your slicer; they can share a plate if they fit.'];
+    return ['claude', activeRecipe.how_to_print || 'Drag the sliders under Shape to fit it to your space.'];
+  }
+  if (trayMode && !isHook()) {
+    if (byId('surface').value !== 'smooth') return ['claude', 'Textures look great but add print time. Finer layers (0.12–0.16 mm) show them off best.'];
+    if (byId('pattern').value === 'twist') return ['claude', 'Twists lean sideways, not outward, so they print without supports even at full depth. Watch for red stripes if you also raise Contour.'];
+    if (partsOn()) return ['chatgpt', 'The ' + baseWord() + ' is its own part. Use the buttons on the preview to look at each piece.'];
+  }
+  return trayMode ? familyTips[byId('family').value] : ['chatgpt', 'Looks printable. Download it when you’re happy.'];
+}
+function sayTip([who, text]) {
+  if (!byId('buddy-face').src.endsWith(faces[who])) byId('buddy-face').src = faces[who];
+  byId('bubble').dataset.who = who;
+  byId('buddy-name').textContent = buddies[who].name + ' · ' + buddies[who].role;
+  byId('buddy-text').textContent = text;
+}
+function updateBuddy() {
+  if (byId('buddy').hidden) return;
+  tipIndex = -1;
+  sayTip(situationTip());
+}
+function setBuddies(on) {
+  byId('buddy').hidden = !on;
+  byId('buddies-toggle').setAttribute('aria-pressed', String(on));
+  store.set('print-lab.buddies', on ? 'on' : 'off');
+  if (on) updateBuddy();
+}
+byId('buddy-next').addEventListener('click', () => {
+  welcomed = true;
+  tipIndex = (tipIndex + 1) % generalTips.length;
+  sayTip(generalTips[tipIndex]);
+});
+byId('buddy-hide').addEventListener('click', () => setBuddies(false));
+byId('buddies-toggle').addEventListener('click', () => setBuddies(byId('buddy').hidden));
+form.addEventListener('input', () => { welcomed = true; }, {capture: true});
+document.addEventListener('click', event => { if (event.target.closest('.tile, #randomize')) welcomed = true; }, {capture: true});
+setBuddies(store.get('print-lab.buddies') !== 'off');
+
+/* ---------- Save / open / share ---------- */
+const storageKey = 'print-lab.designs.v1';
+const dialog = byId('design-dialog');
+const menuStatus = byId('menu-status');
+let statusTimer;
+new MutationObserver(() => {
+  clearTimeout(statusTimer);
+  if (menuStatus.textContent) statusTimer = setTimeout(() => { menuStatus.textContent = ''; }, 4000);
+}).observe(menuStatus, {childList: true, characterData: true, subtree: true});
+const stateKeys = [...modelFields, 'family', 'shape', 'color', 'printer', 'bed-x', 'bed-y', 'bed-z', 'minutes',
+  'material', 'overhang', 'pattern', 'count', 'relief', 'twist', 'surface', 'strength', 'base-height', 'base-gap'];
+function designState() {
+  const state = Object.fromEntries(stateKeys.map(id => [id, byId(id).value]));
+  state['base-on'] = byId('base-on').checked ? 'on' : '';
+  if (isRecipe() && activeRecipe) {
+    state.recipe = activeRecipe;
+    state['recipe-values'] = {...recipeValues};
+  }
+  state.silhouettes = structuredClone(silhouettesByPart);
+  state.lattice = structuredClone(openLatticeEdits);
+  return state;
+}
+function loadState(state) {
+  if (!state || typeof state !== 'object') throw new Error('This design link is incomplete.');
+  byId('slice').querySelector('[name=source][value=tray]').checked = true;
+  const hasPreset = Object.hasOwn(presets, state.family);
+  setPreset(hasPreset ? state.family : 'tray');
+  activeStyled = null;
+  for (const id of stateKeys) {
+    if (id === 'family' || typeof state[id] !== 'string') continue;
+    const field = byId(id);
+    const previous = field.value;
+    field.value = state[id];
+    if (!field.value || (field.validity && !field.validity.valid)) field.value = previous;
+  }
+  byId('base-on').checked = state['base-on'] === 'on';
+  if (state.family === 'custom' && state.recipe) setRecipe(state.recipe, {values: state['recipe-values'] || {}, keepColor: true});
+  restoreSilhouettes(state.silhouettes);
+  restoreLattice(state.lattice);
+  pickSource();
+  pickPrinter();
+  showContour();
+  invalidateEstimate();
+  refreshPreview();
+}
+function savedDesigns() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+function openDialog(action) {
+  const saving = action === 'save';
+  if (saving && (!designMode() || !validDesign())) {
+    menuStatus.textContent = 'Choose a generated design to save.';
+    return;
+  }
+  const entries = savedDesigns();
+  if (!saving && !entries.length) {
+    menuStatus.textContent = 'No saved designs on this browser yet.';
+    return;
+  }
+  dialog.dataset.action = action;
+  dialog.returnValue = '';
+  byId('dialog-title').textContent = saving ? 'Save design' : 'Open saved design';
+  byId('name-field').hidden = !saving;
+  byId('list-field').hidden = saving;
+  byId('saved-name').value = saving ? (isRecipe() ? activeRecipe.name : activeStyled ? styledPresets[activeStyled].name : byId('family').selectedOptions[0].text) : '';
+  byId('saved-list').replaceChildren(...entries.map((entry, index) => new Option(entry.name, index)));
+  byId('dialog-confirm').textContent = saving ? 'Save' : 'Open';
+  dialog.showModal();
+}
+dialog.addEventListener('close', () => {
+  if (dialog.returnValue !== 'confirm') return;
+  try {
+    const entries = savedDesigns();
+    if (dialog.dataset.action === 'open') {
+      const entry = entries[Number(byId('saved-list').value)];
+      if (!entry) return;
+      loadState(entry.design);
+      menuStatus.textContent = 'Opened ' + entry.name + '.';
+    } else {
+      const name = byId('saved-name').value.trim() || 'Untitled design';
+      entries.unshift({name, design: designState()});
+      localStorage.setItem(storageKey, JSON.stringify(entries.slice(0, 50)));
+      menuStatus.textContent = 'Saved ' + name + ' on this browser.';
+    }
+  } catch (error) {
+    menuStatus.textContent = 'This browser could not save or open the design.';
+  }
+});
+byId('new-design').addEventListener('click', () => {
+  history.replaceState(null, '', location.pathname + location.search);
+  byId('idea').value = '';
+  fitIdea();
+  byId('design-feedback').textContent = '';
+  loadState({family: 'tray', color: '#f25aab'});
+  showTab('setup');
+  menuStatus.textContent = 'Started a new design.';
+});
+byId('save-design').addEventListener('click', () => openDialog('save'));
+byId('open-design').addEventListener('click', () => openDialog('open'));
+byId('share-design').addEventListener('click', async () => {
+  if (!designMode() || !validDesign()) {
+    menuStatus.textContent = 'Choose a generated design to share.';
+    return;
+  }
+  const url = new URL(location.href);
+  url.hash = 'design=' + encodeURIComponent(JSON.stringify(designState()));
+  const copied = local ? 'Copied design link for this Mac.' : 'Copied share link.';
+  try {
+    await navigator.clipboard.writeText(url.href);
+    menuStatus.textContent = copied;
+  } catch {
+    window.prompt('Copy this design link:', url.href);
+  }
+});
+pickSource();
+if (location.hash.startsWith('#design=')) {
+  try {
+    loadState(JSON.parse(decodeURIComponent(location.hash.slice(8))));
+    menuStatus.textContent = 'Opened linked design.';
+  } catch {
+    menuStatus.textContent = 'This design link could not be read.';
+    refreshPreview();
+  }
+} else {
+  setPreset('tray');
+  refreshPreview();
+}
+
+/* ---------- Local slicing (Mac edition) ---------- */
+function duration(seconds) {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  return [hours && hours + ' h', minutes && minutes + ' min', seconds % 60 + ' s'].filter(Boolean).join(' ');
+}
+function element(tag, text, parent = result) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!local || !printers.get(byId('printer').value)?.slice || !localMaterialAvailable()) return;
+  const source = new FormData(form).get('source');
+  const params = new URLSearchParams({printer: byId('printer').value, material: selectedMaterial(), hours: Number(byId('minutes').value) / 60, supports: byId('supports').checked ? '1' : '0', shell: byId('shell').checked ? '1' : '0'});
+  // Every part that prints goes to the slicer, so the time matches Bambu Studio with all parts on.
+  if (!parts.length || silhouetteUpdating) return;
+  const printing = source !== 'tray' ? [] : isRecipe() ? parts : partsOn() ? parts : parts.slice(0, 1);
+  let body, headers = {};
+  if (printing.length > 1) {
+    const files = await Promise.all(printing.map(async part => {
+      const bytes = new Uint8Array(await binaryStl(part.vertices).arrayBuffer());
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
+      return {name: part.file, stl: btoa(binary)};
+    }));
+    body = JSON.stringify({files});
+    headers = {'Content-Type': 'application/json'};
+  } else {
+    body = source !== 'tray' && !stlEdited() && !shapeChanged('main') && !importedStyleChanged() && !openLatticeEdits.main?.around ? byId('file').files[0] : binaryStl((printing[0] || parts[0]).vertices);
+  }
+  const requestedRevision = revision;
+  button.disabled = true;
+  result.textContent = 'Slicing in Bambu Studio…';
+  try {
+    const response = await fetch('/stl?' + params, {method: 'POST', body, headers});
+    const data = await response.json();
+    if (requestedRevision !== revision) return;
+    if (data.error) throw new Error(data.error);
+    result.replaceChildren();
+    if (data.best) {
+      const status = data.best.seconds <= data.budget ? 'Within budget' : 'Over budget';
+      element('strong', status + ' · ' + duration(data.best.seconds));
+      element('p', data.printer + ' · ' + data.filament + (data.plate ? ' · ' + data.plate : '') + ' · ' + data.best.profile + ' · supports ' + (data.supports ? 'on' : 'off') + (data.shell ? ' · 3 walls, 0% infill' : ''));
+      if (data.parts > 1) element('p', 'All ' + data.parts + ' parts: ' + data.best.parts.map(duration).join(' + ') + '.');
+      if (data.faster && data.faster.seconds < data.best.seconds) {
+        element('p', 'Faster option: ' + data.faster.profile + ' takes ' + duration(data.faster.seconds) + '. ' + (data.faster.profile.includes('(on ')
+          ? 'In Bambu Studio, pick ' + data.faster.profile.split('(on ')[1].replace(')', '') + ' and set Layer height to ' + data.faster.layer + ' mm.'
+          : 'In Bambu Studio, pick it as the process.'));
+      }
+      element('p', data.best.studio
+        ? 'Uses the process Bambu Studio has picked right now, so the times should match. Changes you made in Studio without saving a preset aren’t included.'
+        : 'Uses Bambu’s default process. If Bambu Studio shows a different time, check which process it has picked (top of its left panel).').className = 'hint';
+    } else {
+      element('strong', 'No slice estimate');
+    }
+    const attempts = element('ul', '');
+    for (const attempt of data.attempts) {
+      element('li', (attempt.profile || attempt.layer + ' mm') + (attempt.studio ? ' (Studio’s pick)' : '') + ' · ' + (attempt.error || duration(attempt.seconds)), attempts);
+    }
+    if (data.parts <= 1) element('a', 'Download STL').href = '/stl/' + data.id;
+  } catch (error) {
+    if (requestedRevision !== revision) return;
+    result.textContent = error instanceof TypeError
+      ? 'The local app could not be reached. Reopen “Open Print Lab.command” and keep its window open.'
+      : error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+</html>

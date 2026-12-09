@@ -5,6 +5,7 @@ import { Layout } from "@/components/layout/Layout";
 import { AnimatedSection } from "@/components/ui/AnimatedSection";
 import { ArrowLeft, ExternalLink, Calendar, Users, Wrench, Download, FileText, Code, Copy, Check } from "lucide-react";
 import { InukkiCaseStudy } from "@/components/portfolio/InukkiCaseStudy";
+import { AppDemo } from "@/components/blog/AppDemo";
 import { Button } from "@/components/ui/button";
 import { getProjectBySlug, getCategories, getCtaLabel, type Project } from "@/data/portfolioProjects";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -362,6 +363,17 @@ const ProjectDetail = () => {
               </AnimatedSection>
             </div>
           </section>
+
+          {project.demo && (
+            <section className="pb-16">
+              <div className="container mx-auto px-6">
+                <AnimatedSection>
+                  <h2 className="text-2xl font-display font-bold mb-2">Try the demo</h2>
+                  <AppDemo name={project.title} src={project.demo.src} poster={project.demo.poster} note={project.demo.note} />
+                </AnimatedSection>
+              </div>
+            </section>
+          )}
 
           {project.pdfUrl && <PdfSection pdfUrl={project.pdfUrl} title={project.title} />}
           {project.codeSnippet && <CodeSection code={project.codeSnippet} title={project.title} />}

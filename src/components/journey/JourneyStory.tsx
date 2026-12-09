@@ -4,10 +4,10 @@ import { motion, useScroll, useSpring, type Variants } from "framer-motion";
 import { ArrowUpRight, Circle, Images, BarChart3, Blocks, BrainCircuit, Compass, Sparkles, type LucideIcon } from "lucide-react";
 import { useMotion } from "@/hooks/use-motion";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AppDemo } from "@/components/blog/AppDemo";
 import thyveImg from "@/assets/portfolio/thyve-app.webp";
 import salesOverviewImg from "@/assets/portfolio/sales-overview.webp";
 import inukkiImg from "@/assets/portfolio/inukki-app.webp";
-import bitemapImg from "@/assets/portfolio/bitemap-app.webp";
 import eathereImg from "@/assets/portfolio/eathere-app.webp";
 import horaceImg from "@/assets/portfolio/horace-site.webp";
 
@@ -24,6 +24,7 @@ const screensFor = (app: string) =>
 const plantfamScreens = screensFor("plantfam");
 const cuerecordScreens = screensFor("cuerecord");
 const reelfeelScreens = screensFor("reelfeel");
+const printlabScreens = screensFor("printlab");
 
 /*
  * My Journey: five chapters on a timeline. Each chapter pairs the story with evidence
@@ -147,19 +148,23 @@ interface Project {
   status: string;
   kind: "live" | "build" | "todo";
   line: string;
+  /** A shorter line for the card, when the full one (shown in the pop-up) is too long for the grid. */
+  cardLine?: string;
   to?: string;
   href?: string;
   img?: string;
   gallery?: string[];
+  /** A live demo with sample data, shown beside the screens. */
+  demo?: { src: string; poster: string; note: string };
 }
 
 const PROJECTS: Project[] = [
   { name: "dzidziquist.com", status: "Live", kind: "live", line: "This site. First WordPress with Divi, now redesigned with Claude.", to: "/" },
-  { name: "ReelFeel", status: "On TestFlight", kind: "build", line: "Built for a friend: a film and TV diary of how each watch made them feel.", to: "/portfolio/reelfeel", img: reelfeelScreens[0], gallery: reelfeelScreens },
+  { name: "ReelFeel", status: "On TestFlight", kind: "build", line: "A friend's movie app couldn't capture how a film made him feel. So I built ReelFeel, my first project with AI.", to: "/portfolio/reelfeel", img: reelfeelScreens[0], gallery: reelfeelScreens, demo: { src: "/reelfeel-demo/", poster: "/blog/reelfeel-demo-poster.jpg", note: "Sample films and shows. Your own account, real TMDB search and the home screen widget only work in the iPhone app." } },
   { name: "Thyve", status: "In development", kind: "build", line: "Built for me, to manage my thyroid on PTU.", to: "/portfolio/thyve", img: thyveImg },
-  { name: "PlantFam", status: "On TestFlight", kind: "build", line: "Built for my windowsill of tomatoes, peppers and spring onions.", img: plantfamScreens[0], gallery: plantfamScreens },
-  { name: "CueRecord", status: "On TestFlight", kind: "build", line: "Built for a friend with 200+ vinyls. I use it too, since I started collecting.", img: cuerecordScreens[1], gallery: cuerecordScreens },
-  { name: "Bite Map", status: "In development", kind: "build", line: "For the days I don't know what to eat. It began as Plates & Places.", img: bitemapImg },
+  { name: "PlantFam", status: "On TestFlight", kind: "build", line: "Built for my windowsill of tomatoes, peppers and spring onions.", img: plantfamScreens[0], gallery: plantfamScreens, demo: { src: "/plantfam-demo/", poster: "/blog/plantfam-demo-poster.jpg", note: "Sample plants. The camera, reminders and iCloud backups only work in the iPhone app." } },
+  { name: "CueRecord", status: "On TestFlight", kind: "build", line: "A friend logs her 200+ vinyls in a Word doc. Once I started collecting, I built CueRecord and tested it on her collection.", img: cuerecordScreens[1], gallery: cuerecordScreens, demo: { src: "/cuerecord-demo/", poster: "/blog/cuerecord-demo-poster.jpg", note: "Sample records. Barcode scanning, cover photos and iCloud backups only work in the iPhone app." } },
+  { name: "PrintLab", status: "In development", kind: "build", line: "3D printing is my new hobby, and I don't know CAD. So I'm using another hobby, building with AI, to make a lab where agents help me design prints for my plant hobby.", cardLine: "Started a hobby with a hobby for a hobby.", img: printlabScreens[0], gallery: printlabScreens, demo: { src: "/printlab-demo/", poster: "/blog/printlab-demo-poster.jpg", note: "A sample lab. Designing with Claude or Codex, slicing and sending to the printer only work in the Mac app." } },
   { name: "EatHere Invite", status: "Live", kind: "live", href: "https://celebratory-dinner.vercel.app", line: "A dinner invite to celebrate someone. They pick the vibe, Claude picks where.", img: eathereImg },
   { name: "Horace", status: "Live", kind: "live", href: "https://ejasare.com", line: "A friend saw my website and asked me to build him one. This is it.", img: horaceImg },
 ];
@@ -180,7 +185,6 @@ const ROADMAP = [
   { done: true, text: "Moved this site off WordPress and redesigned it with Claude" },
   { done: true, text: "Shipped ReelFeel, CueRecord and PlantFam to TestFlight" },
   { done: true, text: "Took PlantFam from research report and product brief to a built app" },
-  { done: false, text: "CueRecord in the App Store" },
   { done: false, text: "My first AI Product Manager role" },
 ];
 
@@ -281,9 +285,28 @@ const ScreenStrip = ({ name, shots }: { name: string; shots: string[] }) => {
   );
 };
 
+/** Screenshots, or the app itself with sample data. */
+const ViewSwitch = ({ view, setView }: { view: "screens" | "demo"; setView: (v: "screens" | "demo") => void }) => (
+  <div className="justify-self-center inline-flex rounded-full border border-foreground p-1 text-sm font-semibold" role="group" aria-label="What to show">
+    {(["screens", "demo"] as const).map((v) => (
+      <button
+        key={v}
+        type="button"
+        onClick={() => setView(v)}
+        aria-pressed={view === v}
+        className={`rounded-full px-4 py-1.5 transition-colors ${view === v ? "bg-primary text-primary-foreground" : "hover:bg-foreground/10"}`}
+      >
+        {v === "screens" ? "Screens" : "Try the demo"}
+      </button>
+    ))}
+  </div>
+);
+
 /** A card that opens the app's screens in a viewer, for apps with nowhere public to link to. */
-const ScreensCard = ({ project, className, children }: { project: Project; className: string; children: React.ReactNode }) => (
-  <Dialog>
+const ScreensCard = ({ project, className, children }: { project: Project; className: string; children: React.ReactNode }) => {
+  const [view, setView] = useState<"screens" | "demo">("screens");
+  return (
+  <Dialog onOpenChange={(open) => !open && setView("screens")}>
     <DialogTrigger asChild>
       <button type="button" className={`${className} w-full text-left`} aria-label={`See ${project.name} screens`}>
         {children}
@@ -294,7 +317,12 @@ const ScreensCard = ({ project, className, children }: { project: Project; class
         <DialogTitle className="font-display text-2xl">{project.name}</DialogTitle>
         <DialogDescription className="mt-1">{project.line}</DialogDescription>
       </div>
-      <ScreenStrip name={project.name} shots={project.gallery ?? []} />
+      {project.demo && <ViewSwitch view={view} setView={setView} />}
+      {view === "demo" && project.demo ? (
+        <AppDemo src={project.demo.src} poster={project.demo.poster} name={project.name} note={project.demo.note} autoStart align="center" reserve={300} />
+      ) : (
+        <ScreenStrip name={project.name} shots={project.gallery ?? []} />
+      )}
       {project.to && (
         <Link
           to={project.to}
@@ -305,7 +333,8 @@ const ScreensCard = ({ project, className, children }: { project: Project; class
       )}
     </DialogContent>
   </Dialog>
-);
+  );
+};
 
 const EvidenceBody = ({ kind }: { kind: EvidenceChapter["evidence"] }) => {
   const label = "mono-label text-primary mb-3";
@@ -373,7 +402,7 @@ const EvidenceBody = ({ kind }: { kind: EvidenceChapter["evidence"] }) => {
       <div>
         <motion.p variants={ITEM} className={label}>Evidence · what I've built</motion.p>
         <motion.p variants={ITEM} className="-mt-1 mb-3 text-sm font-semibold">Most of these are used by my friends and me.</motion.p>
-        <ul className="grid sm:grid-cols-2 gap-2">
+        <ul className="grid sm:grid-cols-2 gap-1.5">
           {PROJECTS.map((p) => {
             const body = (
               <>
@@ -400,7 +429,7 @@ const EvidenceBody = ({ kind }: { kind: EvidenceChapter["evidence"] }) => {
                     </span>
                   </span>
                 </span>
-                <span className={`mt-2 block text-xs leading-snug text-muted-foreground ${p.to || p.href || p.gallery ? "group-hover:text-primary-foreground/80" : ""}`}>{p.line}</span>
+                <span className={`mt-1.5 block text-xs leading-snug text-muted-foreground ${p.to || p.href || p.gallery ? "group-hover:text-primary-foreground/80" : ""}`}>{p.cardLine ?? p.line}</span>
               </>
             );
             return (

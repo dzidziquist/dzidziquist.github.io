@@ -1406,6 +1406,10 @@ This weekend I took Anthropic's AI Fluency course, and its framework, the 4 D's,
 - Offshoots: cuttings keep their family tree.
 - Private by design: no account, ads or tracking. Plants live on the phone.
 
+Want to look around? Here's PlantFam with a demo fam of sample plants.
+
+[[demo PlantFam|/plantfam-demo/|/blog/plantfam-demo-poster.jpg|The demo runs in your browser, and anything you change stays there. The camera, reminders and iCloud backups only work in the iPhone app.]]
+
 ## Before any code: brainstorming with AI
 
 The thing I did most with AI on this app wasn't building. It was brainstorming. I was new to all of this, so I asked a lot of questions and explored how each idea could look. We went back and forth on mock-ups, refining them again and again before anything was built. Every new feature since has had the same treatment: brainstorm, iterate on the mock-up, then build. Ideas came from both sides, and the decisions were mine. It was a real collaboration, and it's where the four D's below started.

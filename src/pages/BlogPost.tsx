@@ -6,6 +6,7 @@ import { ArrowLeft, Clock, Calendar } from "lucide-react";
 import { blogPosts, categoryColors } from "@/data/blogPosts";
 import { useRandomColor } from "@/hooks/use-random-color";
 import { useDocumentTitle } from "@/hooks/use-document-title";
+import { AppDemo } from "@/components/blog/AppDemo";
 
 /** Tall images (phone screenshots, long diagrams) are shown narrower, so one doesn't fill several screens. */
 const tallWidth = (ratio: number) => (ratio >= 1.95 ? "max-w-[320px]" : ratio >= 1.3 ? "max-w-[560px]" : "");
@@ -217,6 +218,9 @@ const BlogPost = () => {
                     const code = codeLines[codeLines.length - 1] === '```' ? codeLines.slice(0, -1).join('\n') : codeLines.join('\n');
                     return <HoverCodeBlock key={index} code={code} />;
                   }
+                  // [[demo name|/path/to/app/|/poster.jpg|caption]]: a live app in a phone frame.
+                  const demo = paragraph.trim().match(/^\[\[demo (.+?)\|(.+?)\|(.+?)\|(.+?)\]\]$/);
+                  if (demo) return <AppDemo key={index} name={demo[1]} src={demo[2]} poster={demo[3]} note={demo[4]} />;
                   if (paragraph.startsWith('## ')) {
                     return <h2 key={index} className="text-xl font-display font-bold mt-10 mb-4 pb-2">{paragraph.replace('## ', '')}</h2>;
                   }
