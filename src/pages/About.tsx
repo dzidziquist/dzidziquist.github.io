@@ -214,8 +214,9 @@ const About = () => {
                   <div className="space-y-3 2xl:space-y-4 text-muted-foreground leading-relaxed text-sm xl:text-base 2xl:text-lg min-[2000px]:text-xl mb-5 2xl:mb-7">
                     <p>
                       I am <strong className="text-foreground">Maureen Dzifa Quist (Dzidzi)</strong>, a Business Intelligence Engineer at Amazon Specialized Selection. Before that, I spent almost two years at Amazon Prime Video building large-scale data pipelines and dashboards.
-                      More recently, I've been using AI to build AI-powered tools, including a RAG knowledge assistant on AWS Bedrock with agent orchestration. 
-                      I am on this AWESOME journey of being better and falling in love with working and playing with data and now, with agents.
+                      More recently, I've been using AI to build AI-powered tools, including a RAG knowledge assistant on AWS Bedrock with agent orchestration.
+                      I built <strong className="text-foreground">Satchel</strong> too, a product with its own UI that runs on Claude Code. It brings scattered knowledge and workflows into one place and makes team onboarding simpler. I made it for myself, and now several teammates use it, including my manager. The name has a personal note: Satchel is a bag with a lantern. It carries my knowledge base and lights the way, so things get clearer as I progress.
+                      I am on this AWESOME journey of being better and falling in love with working and playing with data and now, with AI agents.
                     </p>
                     <p>
                       I am a PROUD alumna of the University of Southern California, Marshall School of Business. Before working full-time at Amazon, I worked at Amazon Prime Video as a Business Intelligence Engineer Intern for Cinematic Marketing.
@@ -225,7 +226,7 @@ const About = () => {
                     </p>
                     <p>
                       I believe and thrive in continuous learning to expand my knowledge and skillsets in solving problems.
-                      I have come to understand and appreciate that data is powerful — powerful enough that everything we're building with AI rests on it.
+                      I have come to understand and appreciate that data is powerful, powerful enough that everything we're building with AI rests on it.{" "}
                       <strong className="text-foreground">Let's change the world with data.</strong>
                     </p>
                   </div>
