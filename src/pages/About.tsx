@@ -215,7 +215,7 @@ const About = () => {
                     <p>
                       I am <strong className="text-foreground">Maureen Dzifa Quist (Dzidzi)</strong>, a Business Intelligence Engineer at Amazon Specialized Selection. Before that, I spent almost two years at Amazon Prime Video building large-scale data pipelines and dashboards.
                       More recently, I've been using AI to build AI-powered tools, including a RAG knowledge assistant on AWS Bedrock with agent orchestration.
-                      I built <strong className="text-foreground">Satchel</strong> too, a product with its own UI that runs on Claude Code. It brings scattered knowledge and workflows into one place and makes team onboarding simpler. I made it for myself, and now several teammates use it, including my manager. The name has a personal note: Satchel is a bag with a lantern. It carries my knowledge base and lights the way, so things get clearer as I progress.
+                      I built a user-friendly product that uses AI agents and MCPs to bring scattered knowledge and workflows into one place. It makes team onboarding simpler and shows open tasks, the knowledge base, growth and pending loops at a glance.
                       I am on this AWESOME journey of being better and falling in love with working and playing with data and now, with AI agents.
                     </p>
                     <p>
