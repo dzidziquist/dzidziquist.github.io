@@ -16,7 +16,7 @@ export const Footer = ({ heart = "🩷" }: FooterProps) => {
           >
             Copyright
           </span>
-          {" "}© 2026 Dzidzi Quist. Made with {heart}.
+          {" "}© {new Date().getFullYear()} Dzidzi Quist. Made with {heart}.
         </p>
       </div>
     </footer>
