@@ -118,14 +118,14 @@ const groupLines = (lines: string[]) =>
   }, []);
 
 const FormattedDescription = ({ text }: { text: string }) => (
-  <div className="space-y-6 text-lg leading-relaxed" style={{ textTransform: "none" }}>
+  <div className="space-y-6 text-lg xl:text-[1.1875rem] 2xl:text-xl leading-relaxed" style={{ textTransform: "none" }}>
     {text.split("\n\n").map((block, index) => {
       let lines = block.split("\n");
       const label = lines.length > 1 && lines[0].endsWith(":") && lines[0].length <= 60 ? lines[0].slice(0, -1) : null;
       const heading = label && !LEAD_IN.test(label) ? label : null;
       if (heading) lines = lines.slice(1);
       return (
-        <div key={index} className="space-y-2 lg:space-y-0 lg:grid lg:grid-cols-[12rem_minmax(0,48rem)] lg:gap-x-12">
+        <div key={index} className="space-y-2 lg:space-y-0 lg:grid lg:grid-cols-[12rem_minmax(0,48rem)] lg:gap-x-12 xl:grid-cols-[12rem_minmax(0,58rem)] xl:gap-x-12 2xl:grid-cols-[13rem_minmax(0,66rem)] 2xl:gap-x-14">
           {heading ? <h3 className="mono-label text-primary lg:pt-1.5">{heading}</h3> : <span aria-hidden className="hidden lg:block" />}
           <div className="space-y-2">
           {groupLines(lines).map((group, i) => {
@@ -157,11 +157,14 @@ const FormattedDescription = ({ text }: { text: string }) => (
 
 const BlogLink = ({ slug }: { slug?: string }) =>
   slug ? (
-    <Link to={`/blog/${slug}`} className="mt-8 lg:ml-[15rem] inline-flex items-center gap-2 mono-label text-primary hover:underline">
+    <Link to={`/blog/${slug}`} className="mt-8 lg:ml-[15rem] xl:ml-[15rem] 2xl:ml-[16.5rem] inline-flex items-center gap-2 mono-label text-primary hover:underline">
       <FileText size={16} aria-hidden="true" />
       Read the full write-up on the blog
     </Link>
   ) : null;
+
+/** On large screens the case study (text, screens and demo) shares one centred block that grows with the screen. */
+const READING_BLOCK = "lg:max-w-[63rem] xl:max-w-[73rem] 2xl:max-w-[82.5rem] lg:mx-auto";
 
 type ScreenSet = NonNullable<Project["iterations"]>;
 
@@ -169,10 +172,10 @@ type ScreenSet = NonNullable<Project["iterations"]>;
 const ScreenRow = ({ set, title, numbered }: { set: ScreenSet; title: string; numbered?: boolean }) => (
   <section className="pb-16">
     <div className="container mx-auto px-6">
-      <AnimatedSection>
+      <AnimatedSection className={READING_BLOCK}>
         <h2 className="text-2xl font-display font-bold mb-2">{set.title}</h2>
         {set.intro && <p className="text-lg text-muted-foreground max-w-3xl mb-8">{set.intro}</p>}
-        <ol className={`grid gap-8 sm:grid-cols-2 ${numbered ? "lg:grid-cols-4" : "lg:grid-cols-3 xl:grid-cols-6"}`}>
+        <ol className={`grid gap-8 sm:grid-cols-2 ${numbered ? "lg:grid-cols-4" : "lg:grid-cols-3 xl:grid-cols-6"} lg:gap-6 2xl:gap-8`}>
           {set.steps.map((step, i) => (
             <li key={step.label} className="flex flex-col gap-3">
               <span className="mono-label text-primary">
@@ -183,10 +186,10 @@ const ScreenRow = ({ set, title, numbered }: { set: ScreenSet; title: string; nu
                 src={step.image}
                 alt={`${title}: ${step.label}`}
                 loading="lazy"
-                className="w-full max-w-[260px] border border-foreground rounded-2xl"
+                className="w-full max-w-[260px] lg:max-w-none border border-foreground rounded-2xl"
                 style={{ boxShadow: "var(--brutal-shadow-sm)" }}
               />
-              <p className="text-muted-foreground max-w-[320px]">{step.caption}</p>
+              <p className="text-muted-foreground max-w-[320px] lg:max-w-none">{step.caption}</p>
             </li>
           ))}
         </ol>
@@ -375,7 +378,7 @@ const ProjectDetail = () => {
           <section className="py-16">
             <div className="container mx-auto px-6">
               <AnimatedSection>
-                <div className="max-w-3xl lg:max-w-[63rem] lg:mx-auto">
+                <div className={`max-w-3xl ${READING_BLOCK}`}>
                   <h2 className="text-2xl font-display font-bold mb-6">About This Project</h2>
                   <FormattedDescription text={project.fullDescription} />
                 </div>
@@ -386,10 +389,10 @@ const ProjectDetail = () => {
         </>
       ) : (
         <>
-          <section className="py-16">
+          <section className="pt-8 pb-16 lg:pt-4">
             <div className="container mx-auto px-6">
               <AnimatedSection>
-                <div className="max-w-3xl lg:max-w-[63rem] lg:mx-auto">
+                <div className={`max-w-3xl ${READING_BLOCK}`}>
                   <h2 className="text-2xl font-display font-bold mb-6">{project.atAGlance ? "The details" : "About This Project"}</h2>
                   <FormattedDescription text={project.fullDescription} />
                   {!project.afterIterations && <BlogLink slug={project.blogSlug} />}
@@ -404,7 +407,7 @@ const ProjectDetail = () => {
             <section className="pb-16">
               <div className="container mx-auto px-6">
                 <AnimatedSection>
-                  <div className="max-w-3xl lg:max-w-[63rem] lg:mx-auto">
+                  <div className={`max-w-3xl ${READING_BLOCK}`}>
                     <FormattedDescription text={project.afterIterations} />
                     <BlogLink slug={project.blogSlug} />
                   </div>
@@ -418,7 +421,7 @@ const ProjectDetail = () => {
           {project.demo && (
             <section className="pb-16">
               <div className="container mx-auto px-6">
-                <AnimatedSection>
+                <AnimatedSection className={READING_BLOCK}>
                   <h2 className="text-2xl font-display font-bold mb-2">Try the demo</h2>
                   <AppDemo name={project.title} src={project.demo.src} poster={project.demo.poster} note={project.demo.note} />
                 </AnimatedSection>
