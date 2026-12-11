@@ -153,6 +153,46 @@ const FormattedDescription = ({ text }: { text: string }) => (
   </div>
 );
 
+const BlogLink = ({ slug }: { slug?: string }) =>
+  slug ? (
+    <Link to={`/blog/${slug}`} className="mt-8 inline-flex items-center gap-2 mono-label text-primary hover:underline">
+      <FileText size={16} aria-hidden="true" />
+      Read the full write-up on the blog
+    </Link>
+  ) : null;
+
+type ScreenSet = NonNullable<Project["iterations"]>;
+
+/** A row of phone screens with captions. Numbered for design iterations, plain for a feature tour. */
+const ScreenRow = ({ set, title, numbered }: { set: ScreenSet; title: string; numbered?: boolean }) => (
+  <section className="pb-16">
+    <div className="container mx-auto px-6">
+      <AnimatedSection>
+        <h2 className="text-2xl font-display font-bold mb-2">{set.title}</h2>
+        {set.intro && <p className="text-lg text-muted-foreground max-w-3xl mb-8">{set.intro}</p>}
+        <ol className={`grid gap-8 sm:grid-cols-2 ${numbered ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+          {set.steps.map((step, i) => (
+            <li key={step.label} className="flex flex-col gap-3">
+              <span className="mono-label text-primary">
+                {numbered ? `${i + 1}. ` : ""}
+                {step.label}
+              </span>
+              <img
+                src={step.image}
+                alt={`${title}: ${step.label}`}
+                loading="lazy"
+                className="w-full max-w-[260px] border border-foreground rounded-2xl"
+                style={{ boxShadow: "var(--brutal-shadow-sm)" }}
+              />
+              <p className="text-muted-foreground max-w-[320px]">{step.caption}</p>
+            </li>
+          ))}
+        </ol>
+      </AnimatedSection>
+    </div>
+  </section>
+);
+
 const GLANCE_COLUMNS = ["lg:grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3", "lg:grid-cols-4"];
 
 const AtAGlance = ({ summary }: { summary: NonNullable<Project["atAGlance"]> }) => {
@@ -350,19 +390,28 @@ const ProjectDetail = () => {
                 <div className="max-w-3xl">
                   <h2 className="text-2xl font-display font-bold mb-6">{project.atAGlance ? "The details" : "About This Project"}</h2>
                   <FormattedDescription text={project.fullDescription} />
-                  {project.blogSlug && (
-                    <Link
-                      to={`/blog/${project.blogSlug}`}
-                      className="mt-8 inline-flex items-center gap-2 mono-label text-primary hover:underline"
-                    >
-                      <FileText size={16} aria-hidden="true" />
-                      Read the full write-up on the blog
-                    </Link>
-                  )}
+                  {!project.afterIterations && <BlogLink slug={project.blogSlug} />}
                 </div>
               </AnimatedSection>
             </div>
           </section>
+
+          {project.iterations && <ScreenRow set={project.iterations} title={project.title} numbered />}
+
+          {project.afterIterations && (
+            <section className="pb-16">
+              <div className="container mx-auto px-6">
+                <AnimatedSection>
+                  <div className="max-w-3xl">
+                    <FormattedDescription text={project.afterIterations} />
+                    <BlogLink slug={project.blogSlug} />
+                  </div>
+                </AnimatedSection>
+              </div>
+            </section>
+          )}
+
+          {project.features && <ScreenRow set={project.features} title={project.title} />}
 
           {project.demo && (
             <section className="pb-16">

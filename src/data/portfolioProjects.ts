@@ -16,6 +16,7 @@ import {
   Shirt,
   Clapperboard,
   Activity,
+  Sprout,
   LucideIcon,
 } from "lucide-react";
 
@@ -42,6 +43,25 @@ import inukkiImg from "@/assets/portfolio/inukki-app.webp";
 import brickdexImg from "@/assets/portfolio/brickdex-app.webp";
 import reelfeelImg from "@/assets/portfolio/reelfeel-app.webp";
 import thyveImg from "@/assets/portfolio/thyve-app.webp";
+import reelfeelDiscoverJune from "@/assets/portfolio/reelfeel/discover-june.webp";
+import reelfeelDiaryJune from "@/assets/portfolio/reelfeel/diary-june.webp";
+import reelfeelDiscoverLater from "@/assets/portfolio/journey/reelfeel-01.webp";
+import plantfamOffshoots from "@/assets/portfolio/plantfam/offshoots.webp";
+import plantfamTommy from "@/assets/portfolio/plantfam/tommy.webp";
+import plantfamDoctor from "@/assets/portfolio/plantfam/plant-doctor.webp";
+import plantfamGrowPatch from "@/assets/portfolio/plantfam/grow-patch.webp";
+import plantfamGreenThumb from "@/assets/portfolio/plantfam/green-thumb.webp";
+import plantfamJungle from "@/assets/portfolio/journey/plantfam-06.webp";
+import reelfeelDiaryGrid from "@/assets/portfolio/journey/reelfeel-02.webp";
+import reelfeelWatchlist from "@/assets/portfolio/journey/reelfeel-03.webp";
+import reelfeelSearch from "@/assets/portfolio/journey/reelfeel-04.webp";
+import reelfeelProfile from "@/assets/portfolio/journey/reelfeel-05.webp";
+import reelfeelDetail from "@/assets/portfolio/reelfeel/detail-june.webp";
+import plantfamImg from "@/assets/portfolio/journey/plantfam-01.webp";
+import plantfamTodayOct from "@/assets/portfolio/journey/plantfam-04.webp";
+import plantfamTodayNov from "@/assets/portfolio/plantfam/today-nov.webp";
+import plantfamTodayDec from "@/assets/portfolio/plantfam/today-dec.webp";
+import plantfamTodayDecDone from "@/assets/portfolio/plantfam/today-dec-done.webp";
 
 export interface Project {
   id: number;
@@ -68,6 +88,8 @@ export interface Project {
   hidden?: boolean;
   /** One-line result, shown on the Portfolio card and at the top of the project page. */
   impact?: string;
+  /** A short credit for images I don't own, shown on the Portfolio card. */
+  imageCredit?: string;
   /** Case-study summary shown at the top of the project page. */
   /** Summary shown under the project header. Every part is optional: a case study
    * fills question → recommendation, a visualization can use stats + shows only. */
@@ -90,6 +112,20 @@ export interface Project {
    * primary one. Use for a TestFlight build sitting alongside a public listing.
    */
   secondaryLink?: { url: string; label: string };
+  /** Design iterations shown as a row of screens after the description. */
+  iterations?: {
+    title: string;
+    intro?: string;
+    steps: { image: string; label: string; caption: string }[];
+  };
+  /** More description, shown after the iterations (same formatting as fullDescription). */
+  afterIterations?: string;
+  /** A tour of other features as phone screens, shown after the description. Same shape as iterations. */
+  features?: {
+    title: string;
+    intro?: string;
+    steps: { image: string; label: string; caption: string }[];
+  };
 }
 
 // Helper to get display categories (always returns array)
@@ -871,24 +907,64 @@ The app features a clean, minimal interface with theme customization, dark mode 
     title: "ReelFeel",
     description:
       "A film and TV diary that logs how a watch made you feel, and rates TV an episode at a time. Built end to end with an agent.",
-    fullDescription: `ReelFeel started as a conversation. Someone described two things they wanted and could not find in one place: a way to react to a film with how it actually made them feel, and a way to rate each episode of a season on its own.
+    imageCredit: "Posters from TMDB. Not endorsed by TMDB.",
+    impact: "My first full app built with an agent: from a friend's wish list to an iPhone app on internal TestFlight.",
+    atAGlance: {
+      stats: [
+        { value: "35", label: "feelings to tag a watch with, in 8 groups" },
+        { value: "1", label: "rating for each TV episode" },
+        { value: "16", label: "iPhone builds so far" },
+      ],
+    },
+    fullDescription: `The problem:
+A friend described two things his movie app couldn't do. He wanted to react to a film with how it actually made him feel. And he wanted to rate each episode of a season on its own, because one great episode and one that loses you shouldn't share a score.
 
-Both were worth building. The second question was mine: with an agent, could I take something like this all the way from data model to mobile app, backend and release build?
+I had a second question of my own. ReelFeel was my first full app built with an agent, and I wanted to know: with an agent, could I take an app all the way from the data model to a phone app, a backend and a release build?
 
-The answer to the first request is emotion tagging. Every diary entry has the usual date, 0–5 stars, written review and rewatch flag, plus tags from 35 feelings across eight categories: Happy, Sad, Neutral, Surprised, Interested, Afraid, Disgusted, Angry. On the profile, "What Moves You" ranks the emotions you felt most across the whole diary. After a year of watching, you can look back and see it: mostly Neutral, often Tearful, In love four times.
+What I decided:
+- Each entry can carry feelings as well as stars. Alongside the date, 0 to 5 stars, a written review and a rewatch flag, you can tag it with any of 35 feelings in eight groups (Happy, Sad, Neutral, Surprised, Interested, Afraid, Disgusted, Angry). On the profile, "What Moves You" ranks the feelings you felt most, so after a year you can see it: mostly Neutral, often Tearful, In love four times.
+- TV gets logged by episode. Each entry has a season and episode number, so an episode that wrecked you gets its own rating and its own feelings.
+- There are no followers or feeds. My friend already had plenty of social apps, and I didn't want ReelFeel to become another one to doom scroll. A movie diary should feel clean, and only you see yours.
+- The app itself only runs on your phone. reelfeel.me is just there to tell people about it.
 
-The answer to the second is that TV is logged at episode resolution. Entries carry season and episode numbers, so a season you loved and a season that lost you are two different records, and an episode that wrecked you gets its own rating and its own emotion.
+ReelFeel didn't start as an iPhone app. On March 30 it was a web app called MovieRater. Within a week I moved it to an iPhone app on Supabase and took out the social features. It was called SceneIT for a month before it became ReelFeel in May.`,
+    iterations: {
+      title: "How the design changed",
+      intro: "In July I did a polish pass on the whole app: the hard borders and blocky shadows went, and soft shadows, floating filter pills and a glass tab bar came in. These are real screenshots from before and after.",
+      steps: [
+        { image: reelfeelDiscoverJune, label: "Discover, June", caption: "Rails of posters for Now Playing, Trending This Week and Popular TV Shows." },
+        { image: reelfeelDiscoverLater, label: "Discover, later", caption: "A carousel at the top, genre filters, and For You picks that say why they're there (\"Because you liked…\")." },
+        { image: reelfeelDiaryJune, label: "Diary, June", caption: "Separate buttons for the grid view and + Log, with a row of filter buttons (newest, oldest, highest rated) above the entries." },
+        { image: reelfeelImg, label: "Diary, later", caption: "View, sort, filter and + Log now sit together in one rounded toolbar, and the row of filter buttons is gone. Feelings show as chips with their emoji, and rewatches get a label." },
+      ],
+    },
+    afterIterations: `The build:
+Claude Code wrote ReelFeel in Expo and React Native, on Supabase with Row Level Security, so a user can only ever read and write their own rows. TMDB supplies the film and TV details. I made the product and design calls and decided what shipped.
 
 The rest of the app:
-- Discover: a hero carousel, genre filters, and rails for Now Playing and Trending This Week
-- Diary and Library: every session logged, with an activity calendar, a per-entry share sheet, and running stats
-- Watchlist: saved titles with unreleased ones flagged as coming soon, cleared once a watch is logged
-- Search: full-text TMDB search, plus recommendations that say why they're there (for example, "Loved: The Odyssey")
-- Profile: totals and watch time, a logging streak, and light, dark or system appearance
+- Discover and Search: TMDB search, and recommendations weighted by what you loved most
+- Diary and Library: every watch logged, with an activity calendar, a share sheet for each entry and running stats
+- Watchlist: saved titles, with unreleased ones marked as coming soon and cleared once you log a watch
+- Profile: totals, watch time, a logging streak, and light, dark or system appearance
+- A Home Screen widget in three sizes, and an optional Ticket Stub style alongside the Classic look
 
-Built in Expo and React Native on Supabase, with Row Level Security so a user can only ever read and write their own rows. TMDB supplies the film and TV metadata. reelfeel.me is just the marketing site. On purpose, the app itself only runs on your phone.
+Builds go out through EAS Build, and since October a GitHub workflow sends each new build to TestFlight.
 
-Built through EAS Build and distributed on internal TestFlight.`,
+Where it is now:
+ReelFeel is on internal TestFlight, on its 16th build.
+
+A note on the posters:
+All film and TV posters, titles and details in ReelFeel and on this page come from the TMDB API. I don't own them. They belong to their studios and rights holders. This product uses the TMDB API but is not endorsed or certified by TMDB.`,
+    features: {
+      title: "Other features",
+      steps: [
+        { image: reelfeelDetail, label: "A title's page", caption: "Where to watch it, with Buy Tickets for films in theatres and a date for when it comes to streaming, plus your own entries for it." },
+        { image: reelfeelSearch, label: "Search", caption: "Picks for You sit under the search box, each one showing the title you loved that led to it." },
+        { image: reelfeelWatchlist, label: "Watchlist", caption: "Saved titles, with a count of how many are still coming soon. Tap + Log once you've watched one." },
+        { image: reelfeelDiaryGrid, label: "Diary as a grid", caption: "The same diary as a wall of posters, each with your rating on it." },
+        { image: reelfeelProfile, label: "Profile", caption: "What Moves You ranks the feelings you've tagged most, next to your totals and streak." },
+      ],
+    },
     category: ["Product", "AI Building", "Consumer Research"],
     image: reelfeelImg,
     externalLink: "https://reelfeel.me",
@@ -904,23 +980,32 @@ Built through EAS Build and distributed on internal TestFlight.`,
     title: "Thyve",
     description:
       "An iOS health companion I built for myself while managing my own thyroid on PTU. Readiness, labs, food, movement and cycle in one place, with an AI that already knows the numbers.",
-    fullDescription: `Using an agent, I built Thyve for myself, while managing my own thyroid. Graves disease on PTU means labs on a schedule, a medication you cannot miss, food that interacts with the condition, and a body whose energy changes from day to day. All of that was spread across a patient portal, a notes app, a pill reminder and a cycle tracker that know nothing about each other. Thyve puts it in one app.
+    impact: "Designed for one patient. I know her very well.",
+    fullDescription: `The problem:
+I built Thyve for myself, while managing my own thyroid. Graves disease on PTU means labs on a schedule, a medication you can't miss, food that interacts with the condition, and energy that changes from day to day. All of that was spread across a patient portal, a notes app, a pill reminder and a cycle tracker that know nothing about each other.
 
-Six tabs:
-- Today: a readiness score from Apple Health (resting heart rate, heart rate, HRV and sleep), with the latest labs, the next draw date, the next appointment, and the day's PTU dose with a running adherence count
-- Labs: a plain-English headline on the current panel, then TSH, Free T4, Total T3 and TSI on reference-range bars, each dated entry expandable into what the number actually means
-- Food: iodine and selenium against daily targets tuned for hyperthyroidism, meals logged across breakfast, lunch, dinner and snack, and a favourites shelf with Ghanaian staples like tilapia (Nkran fish), alongside salmon and eggs
-- Move: a month heatmap keyed by session intensity, with recommendations based on cycle phase history
-- Cycle: phase calendar across menstrual, follicular, ovulation and luteal, daily logging, and predictions for the next period and fertile window
-- Ask: a companion running on the Claude API, with the condition, medication, latest labs, readiness and cycle phase assembled on-device and sent as context, so there is no re-explaining the situation before every question
+What I decided:
+- One app for all of it, split into Today, Labs, Food, Move, Cycle and Ask.
+- An AI that already knows the numbers. When I ask a question, the condition, medication, latest labs, readiness and cycle phase are put together on the phone and sent with it, so I never re-explain myself.
+- Movement follows the cycle. The workout suggested each day depends on where you are in your cycle. A general fitness app wouldn't do that, but with a thyroid condition it really helps.
+- Food I actually eat. The food list has Ghanaian staples like tilapia (Nkran fish) alongside salmon and eggs, with iodine and selenium tracked against targets for hyperthyroidism.
+- No servers, accounts or sync. Records stay on the phone, Apple Health is read-only, and a question to the AI only takes the context I leave switched on.
 
-Movement and cycle are linked: the workout suggested each day depends on where you are in your cycle. A general fitness app wouldn't do that, but with a thyroid condition it really helps.
+How the design changed:
+- April: I started from a wireframe and had the first version built as 23 SwiftUI screens, plus a clickable HTML preview so I could walk through every screen on my iPad.
+- May: I rebuilt it in Expo and React Native and wired in the real parts: Apple Health, the Claude API, lab scanning with the camera, and reminders for doses and lab draws. It was cream and terracotta with handwritten type.
+- November: a redesign. A daily food, water and weight guide now sits on top of the thyroid tracker. Every screen shares one bright, rounded look in light and dark mode, the colours were raised to WCAG AA contrast, and Today got calmer (badges moved into Settings).`,
+    afterIterations: `The build:
+Claude Code wrote Thyve. I designed it and decided what it should and shouldn't do. The six areas:
+- Today: a Next dose card, small water and calorie tiles, a short to-do list, and two Health rows for readiness (from Apple Health) and the latest labs. Water, weight and medication each open their own screen, and Medication keeps the dose history with one reminder per dose
+- Labs: a plain-English headline on the current panel, then each thyroid marker on a reference-range bar, expandable into what the number means
+- Food: calories and protein, iodine and selenium, one meal list, recipes and a food guide
+- Move: a month heatmap by session intensity, with suggestions based on cycle phase
+- Cycle: a calendar across the menstrual, follicular, ovulation and luteal phases, daily logging, and predictions for the next phase
+- Ask: the Claude API companion, with the switches in Settings for what it can see
 
-Privacy is built in. There are no servers, accounts or sync. Records stay on the phone, Apple Health is read-only, and an AI question only takes the context you leave switched on. You can turn all of it off in Settings.
-
-It's dark by default, sage green on near-black with handwritten type, so checking labs at 7am feels like opening a notebook.
-
-I'm fixing some bugs right now, so it's in development and not in daily use yet.`,
+Where it is now:
+I'm fixing some bugs, so Thyve is in development and not in daily use yet.`,
     category: ["Product", "AI Building"],
     image: thyveImg,
     externalLink: "#",
@@ -928,9 +1013,110 @@ I'm fixing some bugs right now, so it's in development and not in daily use yet.
     tools: ["React Native", "Expo", "Expo Router", "TypeScript", "HealthKit", "Claude API", "EAS Build", "TestFlight"],
     year: "2026",
   },
+  {
+    id: 23,
+    slug: "plantfam",
+    title: "PlantFam",
+    description:
+      "An iPhone plant app where care is a quick soil check, plants have moods, and every cutting keeps its family tree. I set the research questions, designed it and directed the AI that built it.",
+    impact: "From research report to a TestFlight build I use every day.",
+    atAGlance: {
+      stats: [
+        { value: "217", label: "plants in the catalogue" },
+        { value: "2,100+", label: "plant facts tied to a source" },
+        { value: "62", label: "care situations tested on every change" },
+      ],
+    },
+    fullDescription: `The problem:
+My windowsill is a small jungle 🌱: houseplants, cherry tomatoes, peppers and spring onions. The plant apps I tried reminded me to water on a calendar. UConn Extension calls watering problems "perhaps the number one cause" of houseplant deaths, and Illinois Extension says to water plants when they need it, not by the calendar.
+
+The big apps (Planta, PictureThis, Greg) also charge $30 to $48 a year, and their App Store reviews keep coming back to the same three things: paywalls, wrong photo IDs and schedules that overwater. And if you take cuttings, nothing keeps track of which plant they came from. Collectors use Notion templates for that.
+
+So the first user was me: someone with houseplants and edibles on the same windowsill, who takes cuttings and doesn't want to pay a subscription for reminders.
+
+What I decided:
+Before any design, I had AI put together a research report from extension services, App Store listings and reviews. Then I made the big calls:
+- The soil check is the main action. You feel the soil and tap Dry, Damp or Soggy. Skipping a watering when the soil is still damp counts as much as watering, so the app never rewards overwatering.
+- Seasons come from where you live. Type in your city and PlantFam spaces out checks in a dark Seattle winter, or shortens them in a hot dry season.
+- Plants have moods but never guilt-trip you. No crying faces or "you forgot me", and the faces can be turned off.
+- Cuttings keep their family tree (Offshoots).
+- No AI chatbot giving care advice. Every tip comes from checked data and simple rules, so a wilting plant gets "check the soil first", never "water now".
+- Free, with no account and no in-app purchases. Plants stay on the phone.
+
+The care loop:
+1. Once a day at most, PlantFam sends one reminder, and only if a plant is due a check.
+2. You feel the soil and tap Dry, Damp or Soggy. Plants in water or LECA get Low or Plenty instead.
+3. Dry means water it, and the next check comes after that plant's full rhythm. Damp means skip it ("Good call, skipping. +1 smart skip") and peek again in 2 days. Soggy means skip it too, look out for gnats, and check again in 4 days.
+4. Every answer tunes that plant's own rhythm. Damp and Soggy stretch it more than Dry shortens it, so PlantFam errs on the side of waiting.
+5. The rhythm starts from the kind of plant, then adjusts for its light, pot, soil mix and the season where you live, anywhere from 1 to 45 days.
+6. Your streak counts weeks when no plant was left waiting for a check, never days watered, and smart skips earn their own milestones.`,
+    iterations: {
+      title: "How the Today screen changed",
+      intro: "Today is where the soil check happens, so it changed the most. These are screenshots of it from the iPhone app over two months.",
+      steps: [
+        {
+          image: plantfamTodayOct,
+          label: "October 16",
+          caption: "An early build. Each plant has three buttons that say what they mean (Dry: water it, Damp or Soggy: skip), with a \"How do I check?\" tip. Plants in water, like Bamboo, get Low or Plenty instead.",
+        },
+        {
+          image: plantfamTodayNov,
+          label: "November 10",
+          caption: "\"Skip\" became \"no water\". You can also swipe a plant for Later, Damp or Watered, and each plant says when it was last checked.",
+        },
+        {
+          image: plantfamTodayDec,
+          label: "December 10",
+          caption: "The app today, mid-round. Each plant remembers your last answer (\"Was damp 3 days ago, peek again?\"), and the buddies' faces show who might be thirsty. Below the plants are the season note, this week's grow patch tip and Away mode.",
+        },
+        {
+          image: plantfamTodayDecDone,
+          label: "Round done",
+          caption: "Once every plant is checked, Today shows the plants coming up next, with how many days until each one's check.",
+        },
+      ],
+    },
+    afterIterations: `The build:
+I didn't write PlantFam's code. Claude Code wrote it in Expo and React Native. Codex designed the plant buddies and the rest of the art, cross-checked the plant knowledge and the steps for taking cuttings, and reviews every pull request, so two different models check each other's work. My job was the brief, the design calls, the architecture decisions once AI had laid out the options, and the final say on what ships.
+
+Because wrong plant advice can kill a plant (or tell you a toxic plant is safe for your cat), most of the work went into checking:
+- Every fact behind the plant doctor, the potting mixes and the guides for taking cuttings is tied to a source page from an approved list of 30 sites, mostly university extension services and the RHS.
+- 62 real plant situations run on every change. A drooping pothos in soggy soil must never be told it's thirsty.
+- Separate AI agents research, fact-check and safety-check new plant knowledge, and I review it before it goes out.
+
+New plants and checked knowledge reach phones as over-the-air updates. Code changes wait for my OK, and new builds go through TestFlight.
+
+Where it is now:
+Nobody else has tested PlantFam yet. I built it mainly for me, and I use it every day for my own windowsill. But I built it as a product other people could pick up too:
+- Plants in water or LECA get their own check too.
+- A demo fam lets you look around before adding your own plants.
+- You can suggest a plant or report a bug from inside the app.
+
+One day I'd love to put it on the App Store.`,
+    features: {
+      title: "Other features",
+      steps: [
+        { image: plantfamJungle, label: "My jungle", caption: "All your plants in one place, filtered by who needs a check, what's rooting and what's edible." },
+        { image: plantfamTommy, label: "A plant's page", caption: "Tommy the cherry tomato: where it is in its life from Sow to Done, buttons for care, cuttings and \"Something wrong?\", and a photo diary." },
+        { image: plantfamDoctor, label: "Plant doctor", caption: "Tap what you see, and PlantFam uses the plant's own care history to work out what to check first." },
+        { image: plantfamGrowPatch, label: "Grow patch", caption: "The week's weather for your city and this month's jobs for your edibles, like switching to a tomato feed once fruit is swelling." },
+        { image: plantfamOffshoots, label: "Offshoots", caption: "Every cutting keeps its family tree, including the baby plants you've given away." },
+        { image: plantfamGreenThumb, label: "Your green thumb", caption: "Weeks growing, checks, smart skips and milestones. Skipping a watering when the soil is still damp earns credit too." },
+      ],
+    },
+    category: ["Product", "AI Building"],
+    image: plantfamImg,
+    externalLink: "#",
+    blogSlug: "how-i-built-plantfam-with-ai",
+    demo: { src: "/plantfam-demo/", poster: "/blog/plantfam-demo-poster.jpg", note: "Sample plants. The camera, reminders and iCloud backups only work in the iPhone app." },
+    icon: Sprout,
+    tools: ["React Native", "Expo", "Expo Router", "TypeScript", "Zustand", "iCloud", "Open-Meteo", "Pl@ntNet", "Claude Code", "Codex", "EAS Update", "TestFlight"],
+    year: "2026",
+  },
 ];
 
-const byYearDesc = (a: Project, b: Project) => parseInt(b.year) - parseInt(a.year);
+// Newest first: by year, then by id (a higher id was added later) within the same year.
+const byYearDesc = (a: Project, b: Project) => parseInt(b.year) - parseInt(a.year) || b.id - a.id;
 
 /**
  * Every project in the portfolio, archived ones included. Use this only for

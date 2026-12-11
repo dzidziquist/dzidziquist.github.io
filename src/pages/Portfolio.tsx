@@ -34,7 +34,7 @@ const PortfolioCard = ({ project, index, projectCategories, Icon }: { project: t
             boxShadow: hovered ? `4px 4px 0px ${color.accent}` : undefined,
           }}
         >
-          <div className="aspect-[4/3] overflow-hidden border-b border-foreground"
+          <div className="relative aspect-[4/3] overflow-hidden border-b border-foreground"
             style={{ borderColor: hovered ? color.accent : undefined }}
           >
             <img
@@ -44,6 +44,11 @@ const PortfolioCard = ({ project, index, projectCategories, Icon }: { project: t
               decoding="async"
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
             />
+            {project.imageCredit && (
+              <span className="absolute bottom-0 right-0 bg-background/85 px-2 py-0.5 text-[10px] text-foreground" style={{ textTransform: 'none' }}>
+                {project.imageCredit}
+              </span>
+            )}
           </div>
 
           <div className="p-5 flex-1">
