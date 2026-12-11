@@ -569,7 +569,7 @@ export const JourneyStory = () => {
                     transition={{ duration: 0.55, ease: EASE }}
                   >
                   <article
-                    ref={(el) => (refs.current[i] = el)}
+                    ref={(el) => { refs.current[i] = el; }}
                     data-i={i}
                     className={`brutal-card w-full p-5 sm:p-7 transition-opacity duration-300 ${last ? "!bg-primary !text-primary-foreground" : ""} ${i === chapter ? "" : "lg:opacity-50"}`}
                     style={{ textTransform: "none" }}

@@ -47,7 +47,7 @@ const wordClass = "font-semibold text-foreground underline decoration-primary de
  */
 const useHover = () => {
   const [active, setActive] = useState<number | null>(null);
-  const closeTimer = useRef<ReturnType<typeof setTimeout>>();
+  const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const open = (i: number) => {
     clearTimeout(closeTimer.current);
     setActive(i);
@@ -153,7 +153,7 @@ const OpenBelow = () => {
         {PARTS.map((p, k) => (
           <motion.span
             key={k}
-            ref={(el) => (tokens.current[k] = el)}
+            ref={(el) => { tokens.current[k] = el; }}
             className={`inline-block whitespace-pre ${p.hobby !== undefined ? wordClass : ""}`}
             animate={{ y: layout?.moved.has(k) ? GAP : 0 }}
             transition={SPRING}
@@ -230,7 +230,7 @@ const Scatter = () => {
           return (
             <motion.span
               key={i}
-              ref={(el) => (letters.current[i] = el)}
+              ref={(el) => { letters.current[i] = el; }}
               className={`inline-block whitespace-pre ${hobby && ch !== " " ? "border-b-2 border-primary" : ""}`}
               animate={{ x: o?.x ?? 0, y: o?.y ?? 0 }}
               transition={{ type: "spring", stiffness: 300, damping: 14 }}
@@ -249,7 +249,7 @@ const Scatter = () => {
           typeof seg === "string" ? (
             <span key={i}>{renderLetters(seg)}</span>
           ) : (
-            <span key={i} ref={(el) => (words.current[i] = el)} className="font-semibold text-foreground cursor-pointer" {...bind(i)}>
+            <span key={i} ref={(el) => { words.current[i] = el; }} className="font-semibold text-foreground cursor-pointer" {...bind(i)}>
               {renderLetters(seg.text, true)}
             </span>
           ),
