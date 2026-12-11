@@ -125,8 +125,9 @@ const FormattedDescription = ({ text }: { text: string }) => (
       const heading = label && !LEAD_IN.test(label) ? label : null;
       if (heading) lines = lines.slice(1);
       return (
-        <div key={index} className="space-y-2">
-          {heading && <h3 className="mono-label text-primary">{heading}</h3>}
+        <div key={index} className="space-y-2 lg:space-y-0 lg:grid lg:grid-cols-[12rem_minmax(0,48rem)] lg:gap-x-12">
+          {heading ? <h3 className="mono-label text-primary lg:pt-1.5">{heading}</h3> : <span aria-hidden className="hidden lg:block" />}
+          <div className="space-y-2">
           {groupLines(lines).map((group, i) => {
             if (!group.list) {
               return (
@@ -147,6 +148,7 @@ const FormattedDescription = ({ text }: { text: string }) => (
               </List>
             );
           })}
+          </div>
         </div>
       );
     })}
@@ -155,7 +157,7 @@ const FormattedDescription = ({ text }: { text: string }) => (
 
 const BlogLink = ({ slug }: { slug?: string }) =>
   slug ? (
-    <Link to={`/blog/${slug}`} className="mt-8 inline-flex items-center gap-2 mono-label text-primary hover:underline">
+    <Link to={`/blog/${slug}`} className="mt-8 lg:ml-[15rem] inline-flex items-center gap-2 mono-label text-primary hover:underline">
       <FileText size={16} aria-hidden="true" />
       Read the full write-up on the blog
     </Link>
@@ -170,7 +172,7 @@ const ScreenRow = ({ set, title, numbered }: { set: ScreenSet; title: string; nu
       <AnimatedSection>
         <h2 className="text-2xl font-display font-bold mb-2">{set.title}</h2>
         {set.intro && <p className="text-lg text-muted-foreground max-w-3xl mb-8">{set.intro}</p>}
-        <ol className={`grid gap-8 sm:grid-cols-2 ${numbered ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+        <ol className={`grid gap-8 sm:grid-cols-2 ${numbered ? "lg:grid-cols-4" : "lg:grid-cols-3 xl:grid-cols-6"}`}>
           {set.steps.map((step, i) => (
             <li key={step.label} className="flex flex-col gap-3">
               <span className="mono-label text-primary">
@@ -373,7 +375,7 @@ const ProjectDetail = () => {
           <section className="py-16">
             <div className="container mx-auto px-6">
               <AnimatedSection>
-                <div className="max-w-3xl">
+                <div className="max-w-3xl lg:max-w-[63rem] lg:mx-auto">
                   <h2 className="text-2xl font-display font-bold mb-6">About This Project</h2>
                   <FormattedDescription text={project.fullDescription} />
                 </div>
@@ -387,7 +389,7 @@ const ProjectDetail = () => {
           <section className="py-16">
             <div className="container mx-auto px-6">
               <AnimatedSection>
-                <div className="max-w-3xl">
+                <div className="max-w-3xl lg:max-w-[63rem] lg:mx-auto">
                   <h2 className="text-2xl font-display font-bold mb-6">{project.atAGlance ? "The details" : "About This Project"}</h2>
                   <FormattedDescription text={project.fullDescription} />
                   {!project.afterIterations && <BlogLink slug={project.blogSlug} />}
@@ -402,7 +404,7 @@ const ProjectDetail = () => {
             <section className="pb-16">
               <div className="container mx-auto px-6">
                 <AnimatedSection>
-                  <div className="max-w-3xl">
+                  <div className="max-w-3xl lg:max-w-[63rem] lg:mx-auto">
                     <FormattedDescription text={project.afterIterations} />
                     <BlogLink slug={project.blogSlug} />
                   </div>
