@@ -156,11 +156,13 @@ interface Project {
   gallery?: string[];
   /** A live demo with sample data, shown beside the screens. */
   demo?: { src: string; poster: string; note: string };
+  /** A short credit for images I don't own, shown under the screens. */
+  credit?: string;
 }
 
 const PROJECTS: Project[] = [
   { name: "dzidziquist.com", status: "Live", kind: "live", line: "This site. First WordPress with Divi, now redesigned with Claude.", to: "/" },
-  { name: "ReelFeel", status: "On TestFlight", kind: "build", line: "A friend's movie app couldn't capture how a film made him feel. So I built ReelFeel, my first project with AI.", to: "/portfolio/reelfeel", img: reelfeelScreens[0], gallery: reelfeelScreens, demo: { src: "/reelfeel-demo/", poster: "/blog/reelfeel-demo-poster.jpg", note: "Sample films and shows. Your own account, real TMDB search and the home screen widget only work in the iPhone app." } },
+  { name: "ReelFeel", status: "On TestFlight", kind: "build", line: "A friend's movie app couldn't capture how a film made him feel. So I built ReelFeel, my first project with AI.", to: "/portfolio/reelfeel", img: reelfeelScreens[0], gallery: reelfeelScreens, credit: "Film and TV posters come from the TMDB API. I don't own them, and ReelFeel is not endorsed or certified by TMDB.", demo: { src: "/reelfeel-demo/", poster: "/blog/reelfeel-demo-poster.jpg", note: "Sample films and shows. Your own account, real TMDB search and the home screen widget only work in the iPhone app." } },
   { name: "Thyve", status: "In development", kind: "build", line: "Built for me, to manage my thyroid on PTU.", to: "/portfolio/thyve", img: thyveImg },
   { name: "PlantFam", status: "On TestFlight", kind: "build", line: "Built for my windowsill of tomatoes, peppers and spring onions.", img: plantfamScreens[0], gallery: plantfamScreens, demo: { src: "/plantfam-demo/", poster: "/blog/plantfam-demo-poster.jpg", note: "Sample plants. The camera, reminders and iCloud backups only work in the iPhone app." } },
   { name: "CueRecord", status: "On TestFlight", kind: "build", line: "A friend logs her 200+ vinyls in a Word doc. Once I started collecting, I built CueRecord and tested it on her collection.", img: cuerecordScreens[1], gallery: cuerecordScreens, demo: { src: "/cuerecord-demo/", poster: "/blog/cuerecord-demo-poster.jpg", note: "Sample records. Barcode scanning, cover photos and iCloud backups only work in the iPhone app." } },
@@ -323,6 +325,7 @@ const ScreensCard = ({ project, className, children }: { project: Project; class
       ) : (
         <ScreenStrip name={project.name} shots={project.gallery ?? []} />
       )}
+      {project.credit && <p className="text-center text-xs text-muted-foreground">{project.credit}</p>}
       {project.to && (
         <Link
           to={project.to}
