@@ -571,7 +571,7 @@ export const JourneyStory = () => {
                   <article
                     ref={(el) => { refs.current[i] = el; }}
                     data-i={i}
-                    className={`brutal-card w-full p-5 sm:p-7 transition-opacity duration-300 ${last ? "!bg-primary !text-primary-foreground" : ""} ${i === chapter ? "" : "lg:opacity-50"}`}
+                    className={`brutal-card w-full p-5 sm:p-7 transition-[box-shadow,border-color] duration-300 ${last ? "!bg-primary !text-primary-foreground" : ""} ${i === chapter ? "" : "lg:!shadow-none lg:border-foreground/30"}`}
                     style={{ textTransform: "none" }}
                   >
                     <div className="flex items-center gap-3 mb-3">
@@ -586,13 +586,13 @@ export const JourneyStory = () => {
                       <p className={`mono-label ${last ? "!text-primary-foreground" : "text-primary"}`}>{c.subtitle}</p>
                     </div>
                     <h2 className="font-display font-bold text-2xl sm:text-3xl leading-tight text-balance">{c.title}</h2>
-                    <p className={`mt-3 text-sm sm:text-base ${last ? "text-primary-foreground/85" : "text-muted-foreground"}`}>{c.body}</p>
+                    <p className={`mt-3 text-sm sm:text-base ${last ? "text-primary-foreground" : "text-muted-foreground"}`}>{c.body}</p>
                     {c.note && <p className="mt-2 text-sm">{c.note}</p>}
                     <p className={`mt-4 pl-4 border-l-4 text-sm sm:text-[15px] font-semibold italic ${last ? "border-primary-foreground" : "border-primary"}`}>{c.takeaway}</p>
                     {c.link && (
                       <Link
                         to={c.link.to}
-                        className={`pop-hover pop-sm mt-4 inline-flex items-center gap-1 rounded-full border border-foreground px-3.5 py-1.5 text-xs font-semibold ${last ? "bg-primary-foreground text-primary" : "bg-card text-foreground"}`}
+                        className={`pop-hover pop-sm mt-4 inline-flex items-center gap-1 rounded-full border border-foreground px-3.5 py-1.5 text-xs font-semibold ${last ? "bg-primary-foreground text-[hsl(var(--primary))]" : "bg-card text-foreground"}`}
                       >
                         {c.link.label} <ArrowUpRight className="h-3 w-3" aria-hidden />
                       </Link>
@@ -609,7 +609,7 @@ export const JourneyStory = () => {
           </ol>
 
           {/* Desktop: the evidence for the chapter you're reading. */}
-          <aside className="hidden lg:block sticky top-20 self-start" aria-label="Evidence for this chapter" style={{ textTransform: "none" }}>
+          <section className="hidden lg:block sticky top-20 self-start" aria-label="Evidence for this chapter" style={{ textTransform: "none" }}>
             <div className="brutal-card max-h-[calc(100vh-7rem)] flex flex-col overflow-hidden">
               {/* Where you are in the story. */}
               <div className="shrink-0 px-5 pt-4 pb-3 border-b border-foreground/15">
@@ -642,7 +642,7 @@ export const JourneyStory = () => {
                 </motion.div>
               </div>
             </div>
-            <div className="mt-5 flex justify-center gap-2" role="group" aria-label="Jump to a chapter">
+            <div className="mt-5 flex justify-center gap-0.5" role="group" aria-label="Jump to a chapter">
               {EVIDENCE_CHAPTERS.map((c, i) => (
                 <button
                   key={c.title}
@@ -650,11 +650,13 @@ export const JourneyStory = () => {
                   onClick={() => jump(i)}
                   aria-label={`Chapter ${i + 1}: ${c.title}`}
                   aria-current={i === chapter}
-                  className={`h-2.5 rounded-full border border-foreground transition-all ${i === chapter ? "w-8 bg-primary" : "w-2.5 bg-transparent hover:bg-foreground/30"}`}
-                />
+                  className="group grid h-6 min-w-6 place-items-center"
+                >
+                  <span aria-hidden className={`block h-2.5 rounded-full border border-foreground transition-all ${i === chapter ? "w-8 bg-primary" : "w-2.5 bg-transparent group-hover:bg-foreground/30"}`} />
+                </button>
               ))}
             </div>
-          </aside>
+          </section>
         </div>
       </div>
     </section>

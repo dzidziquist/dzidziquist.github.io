@@ -69,16 +69,15 @@ const HoverTag = ({ label }: { label: string }) => {
   );
 };
 
-const HoverButton = ({ children, className = "", style = {}, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { children: React.ReactNode }) => {
+/** The look of a button, for use inside a link: the link is the one thing to focus and click. */
+const HoverButton = ({ children, className = "", style = {}, ...props }: React.HTMLAttributes<HTMLSpanElement> & { children: React.ReactNode }) => {
   const color = useRandomColor();
   const [hovered, setHovered] = useState(false);
   return (
-    <button
-      className={`brutal-btn transition-all duration-300 ${className}`}
+    <span
+      className={`brutal-btn inline-flex transition-all duration-300 ${className}`}
       onMouseEnter={() => setHovered(true)}
-      onFocus={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      onBlur={() => setHovered(false)}
       style={{
         ...(hovered ? { backgroundColor: color.accent, color: color.fg, borderColor: color.accent, boxShadow: `3px 3px 0px ${color.accent}40` } : {}),
         ...style,
@@ -86,7 +85,7 @@ const HoverButton = ({ children, className = "", style = {}, ...props }: React.B
       {...props}
     >
       {children}
-    </button>
+    </span>
   );
 };
 
@@ -533,7 +532,7 @@ const CodeBlockHover = ({ code, handleCopy, copied }: { code: string; handleCopy
         boxShadow: hovered ? `4px 4px 0px ${color.accent}` : undefined,
       }}
     >
-      <pre className="p-6 overflow-x-auto text-sm leading-relaxed">
+      <pre tabIndex={0} className="p-6 overflow-x-auto text-sm leading-relaxed">
         <code className="text-foreground font-mono whitespace-pre" style={{ textTransform: 'none' }}>
           {code}
         </code>
@@ -562,9 +561,12 @@ const CodeSection = ({ code, title }: { code: string; title: string }) => {
               </div>
               <h2 className="text-2xl font-display font-bold">Python Code</h2>
             </div>
-            <HoverButton className="bg-card px-4 py-2 flex items-center gap-2 text-sm" onClick={handleCopy}>
-              {copied ? <><Check className="h-4 w-4" /> Copied!</> : <><Copy className="h-4 w-4" /> Copy Code</>}
-            </HoverButton>
+            <button type="button" onClick={handleCopy} className="rounded-[0.9rem]">
+              <HoverButton className="bg-card px-4 py-2 flex items-center gap-2 text-sm">
+                {copied ? <><Check className="h-4 w-4" /> Copied!</> : <><Copy className="h-4 w-4" /> Copy Code</>}
+              </HoverButton>
+            </button>
+            <span className="sr-only" aria-live="polite">{copied ? "Code copied" : ""}</span>
           </div>
           <CodeBlockHover code={code} handleCopy={handleCopy} copied={copied} />
         </AnimatedSection>

@@ -54,6 +54,7 @@ const HoverCodeBlock = ({ code }: { code: string }) => {
 
   return (
     <pre
+      tabIndex={0}
       className="brutal-card p-4 overflow-x-auto my-6 transition-all duration-300"
       onMouseEnter={() => setHovered(true)}
       onFocus={() => setHovered(true)}
@@ -116,11 +117,11 @@ const BlogPost = () => {
       <Layout>
         <div className="container mx-auto px-6 py-24 text-center">
           <h1 className="text-2xl font-display font-bold mb-4">Post not found</h1>
-          <Link to="/blog">
-            <button className="brutal-btn bg-primary text-primary-foreground px-6 py-3 flex items-center gap-2 mx-auto">
+          <Link to="/blog" className="inline-block rounded-[0.9rem]">
+            <span className="brutal-btn bg-primary text-primary-foreground px-6 py-3 flex items-center gap-2">
               <ArrowLeft className="h-4 w-4" />
               Back to Blog
-            </button>
+            </span>
           </Link>
         </div>
       </Layout>

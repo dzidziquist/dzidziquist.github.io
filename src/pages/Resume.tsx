@@ -101,8 +101,15 @@ const Resume = () => {
         <div className="container mx-auto px-6 md:px-10 max-w-6xl 2xl:max-w-none h-full flex flex-col">
           {/* Top bar */}
           <div className="flex justify-end mb-8 md:mb-10">
-            <a href="/documents/resume.pdf?v=2026-08" target="_blank" rel="noopener noreferrer">
-              <button
+            <a
+              href="/documents/resume.pdf?v=2026-08"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block rounded-[0.9rem]"
+              onFocus={() => setDownloadHovered(true)}
+              onBlur={() => setDownloadHovered(false)}
+            >
+              <span
                 className="brutal-btn bg-card px-5 py-2.5 flex items-center gap-2 text-xs md:text-sm group"
                 style={{
                   backgroundColor: downloadHovered ? downloadColor.accent : undefined,
@@ -112,13 +119,11 @@ const Resume = () => {
                   transition: "background-color .2s, color .2s, transform .15s, box-shadow .15s",
                 }}
                 onMouseEnter={() => setDownloadHovered(true)}
-      onFocus={() => setDownloadHovered(true)}
                 onMouseLeave={() => setDownloadHovered(false)}
-      onBlur={() => setDownloadHovered(false)}
               >
                 <Download className={`h-4 w-4 ${downloadHovered ? "animate-bounce" : ""}`} />
                 Download Resume
-              </button>
+              </span>
             </a>
           </div>
           
