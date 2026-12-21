@@ -89,9 +89,9 @@ const FeatureCard = ({
         >
           <Icon className="h-4 w-4 transition-colors duration-300" style={{ color: hovered ? color.accent : undefined }} />
         </div>
-        <h4 className="font-display font-bold text-sm transition-colors duration-300"
+        <h3 className="font-display font-bold text-sm transition-colors duration-300"
           style={{ color: hovered ? color.accent : undefined }}
-        >{title}</h4>
+        >{title}</h3>
       </div>
       <ul className="space-y-1.5 text-sm text-muted-foreground">
         {items.map((item, i) => (
@@ -123,11 +123,11 @@ const LearningCard = ({ title, description }: { title: string; description: stri
         boxShadow: hovered ? `4px 4px 0px ${color.accent}` : undefined,
       }}
     >
-      <h4 className="font-display font-bold text-sm mb-2 transition-colors duration-300"
+      <h3 className="font-display font-bold text-sm mb-2 transition-colors duration-300"
         style={{ color: hovered ? color.accent : undefined }}
       >
         {title}
-      </h4>
+      </h3>
       <p className="text-sm text-muted-foreground" style={{ textTransform: 'none' }}>
         {description}
       </p>
@@ -141,6 +141,8 @@ const HoverArchitecture = () => {
 
   return (
     <pre
+      tabIndex={0}
+      aria-label="Inukki architecture diagram"
       className="brutal-card p-6 text-xs sm:text-sm font-mono text-muted-foreground overflow-x-auto leading-relaxed transition-all duration-300"
       onMouseEnter={() => setHovered(true)}
       onFocus={() => setHovered(true)}
@@ -354,19 +356,19 @@ export const InukkiCaseStudy = () => {
 
               <div className="grid sm:grid-cols-2 gap-6">
                 <div>
-                  <h4 className="font-display font-bold text-foreground mb-2 text-sm">Distribution</h4>
+                  <h3 className="font-display font-bold text-foreground mb-2 text-sm">Distribution</h3>
                   <BulletList items={["PWA installation (iOS Safari & Android Chrome)", "No app store dependency"]} />
                 </div>
                 <div>
-                  <h4 className="font-display font-bold text-foreground mb-2 text-sm">Quantitative Metrics</h4>
+                  <h3 className="font-display font-bold text-foreground mb-2 text-sm">Quantitative Metrics</h3>
                   <BulletList items={["Closet item uploads", "Outfit creation frequency", "AI assistant interactions", "Daily return usage"]} />
                 </div>
                 <div>
-                  <h4 className="font-display font-bold text-foreground mb-2 text-sm">Qualitative Feedback</h4>
+                  <h3 className="font-display font-bold text-foreground mb-2 text-sm">Qualitative Feedback</h3>
                   <BulletList items={["Direct tester interviews", "Friction point analysis", "UI clarity validation"]} />
                 </div>
                 <div>
-                  <h4 className="font-display font-bold text-foreground mb-2 text-sm">Iteration Loop</h4>
+                  <h3 className="font-display font-bold text-foreground mb-2 text-sm">Iteration Loop</h3>
                   <p className="text-sm">
                     Test → Analyze behavior → Improve prompts/UI → Deploy instantly via PWA
                   </p>
@@ -424,19 +426,19 @@ export const InukkiCaseStudy = () => {
             <SectionHeading icon={Rocket} title="Next Steps" />
             <div className="max-w-3xl space-y-6 text-muted-foreground text-sm">
               <div>
-                <h4 className="font-display font-bold text-foreground mb-2 text-sm">Product</h4>
+                <h3 className="font-display font-bold text-foreground mb-2 text-sm">Product</h3>
                 <BulletList items={["Improve AI personalization using wear history", "Add seasonal capsule wardrobe intelligence", "Enhance wardrobe analytics"]} />
               </div>
               <div>
-                <h4 className="font-display font-bold text-foreground mb-2 text-sm">Engineering</h4>
+                <h3 className="font-display font-bold text-foreground mb-2 text-sm">Engineering</h3>
                 <BulletList items={["Expand automated test coverage", "Implement structured logging & monitoring", "Optimize caching for performance"]} />
               </div>
               <div>
-                <h4 className="font-display font-bold text-foreground mb-2 text-sm">Testing Strategy Expansion</h4>
+                <h3 className="font-display font-bold text-foreground mb-2 text-sm">Testing Strategy Expansion</h3>
                 <BulletList items={["Structured user surveys", "In-app feedback collection", "Retention cohort analysis", "A/B testing on AI prompts", "Behavioral analytics dashboard"]} />
               </div>
               <div>
-                <h4 className="font-display font-bold text-foreground mb-2 text-sm">Long-Term</h4>
+                <h3 className="font-display font-bold text-foreground mb-2 text-sm">Long-Term</h3>
                 <BulletList items={["Continue refining PWA experience", "Evaluate native build only if metrics justify it"]} />
               </div>
             </div>

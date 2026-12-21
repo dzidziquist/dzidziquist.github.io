@@ -50,6 +50,17 @@ const saveData = () =>
   !window.matchMedia("(min-width: 768px)").matches &&
   !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
 
+// Fades the outer edge of the picture and clip into the page. Safari renders video darks slightly differently from
+// the page colour, which otherwise shows as a box around her; she sits at least 5% inside every edge, so nothing is cut.
+const EDGE_FADE: React.CSSProperties = {
+  maskImage:
+    "linear-gradient(to right, transparent, #000 4.5%, #000 95.5%, transparent), linear-gradient(to bottom, transparent, #000 4.5%, #000 95.5%, transparent)",
+  WebkitMaskImage:
+    "linear-gradient(to right, transparent, #000 4.5%, #000 95.5%, transparent), linear-gradient(to bottom, transparent, #000 4.5%, #000 95.5%, transparent)",
+  maskComposite: "intersect",
+  WebkitMaskComposite: "source-in",
+};
+
 /** Typing pose; on cue (load, hover, tap or Enter) she plays the waving clip once and settles back to typing. */
 const HeroImage = ({
   clip,
@@ -151,6 +162,7 @@ const HeroImage = ({
           alt="Dzidzi, a 3D illustration of a girl with a curly afro coding on a laptop"
           draggable={false}
           className="absolute inset-0 w-full h-full object-cover"
+          style={EDGE_FADE}
         />
         <video
           ref={video}
@@ -160,7 +172,7 @@ const HeroImage = ({
           playsInline
           preload="auto"
           className="absolute inset-0 w-full h-full object-cover"
-          style={{ opacity: playing ? 1 : 0 }}
+          style={{ ...EDGE_FADE, opacity: playing ? 1 : 0 }}
           onLoadedData={() => setReady(true)}
           onError={() => setSources((s) => s.slice(1))}
           onPlaying={() => setPlaying(true)}

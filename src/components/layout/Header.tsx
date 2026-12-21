@@ -51,8 +51,9 @@ export const Header = () => {
           {/* Desktop Navigation */}
           <div className="hidden lg:flex items-center gap-1">
             {navItems.map((item) => (
-              <Link key={item.path} to={item.path}>
+              <Link key={item.path} to={item.path} aria-current={location.pathname === item.path ? "page" : undefined}>
                 <motion.div
+                  tabIndex={-1}
                   className={`brutal-btn-hover px-4 py-2 text-sm font-bold uppercase tracking-wide transition-colors border ${
                     location.pathname === item.path
                       ? "bg-primary text-primary-foreground border-foreground"
@@ -126,6 +127,7 @@ export const Header = () => {
                   >
                     <Link
                       to={item.path}
+                      aria-current={location.pathname === item.path ? "page" : undefined}
                       onClick={() => setIsOpen(false)}
                       className={`brutal-btn-hover block px-4 py-3 text-sm font-bold uppercase tracking-wide transition-colors border ${
                         location.pathname === item.path
